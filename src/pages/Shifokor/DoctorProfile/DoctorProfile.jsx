@@ -78,7 +78,7 @@ const DoctorProfile = () => {
           <div className={s.InfoRow}>
             <span>F.I.O</span>
             <p>
-              {doctor?.middle_name} {doctor?.first_name} {doctor?.last_name}
+              {doctor?.last_name} {doctor?.first_name} {doctor?.middle_name}
             </p>
           </div>
 

@@ -26,7 +26,7 @@ const AssistantDoctorProfile = () => {
 
           <div>
             <h1>
-              {doctor?.first_name} {doctor?.lastdepartment_name_name}
+              {doctor?.first_name} {doctor?.last_name}
             </h1>
 
             <p>{doctor?.department_name}</p>
