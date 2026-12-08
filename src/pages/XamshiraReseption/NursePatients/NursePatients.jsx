@@ -142,6 +142,16 @@ const NursePatients = () => {
                   </div>
                 </div>
                 <div className={s.PatientRight}>
+                  {p.is_paid !== undefined && p.is_paid !== null && (
+                    <span
+                      className={`${s.PayBadge} ${p.is_paid ? s.Paid : s.Unpaid}`}
+                    >
+                      <i
+                        className={`bi ${p.is_paid ? "bi-check-circle-fill" : "bi-x-circle-fill"}`}
+                      ></i>
+                      {p.is_paid ? "To'langan" : "To'lanmagan"}
+                    </span>
+                  )}
                   <DateTimeFormatter
                     date={p.time}
                     format="datetime"

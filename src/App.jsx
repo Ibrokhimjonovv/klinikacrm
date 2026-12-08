@@ -69,8 +69,8 @@ import NurseServices from "./pages/XamshiraReseption/NurseServices/NurseServices
 import NurseServicesDoctors from "./pages/XamshiraReseption/NurseServicesDoctors/NurseServicesDoctors";
 import logo from "./assets/headerLogo.png"
 
-// export const api = 'https://bkapi.aoc.uz/api/v1'
-export const api = "http://192.168.0.189:8000/api/v1";
+export const api = 'https://bkapi.aoc.uz/api/v1'
+// export const api = "http://192.168.0.189:8000/api/v1";
 
 function App() {
   const { user } = useAppContext();

@@ -922,3 +922,70 @@ $text-muted: #6b7280;
 .ExtraToggle+.DrawerSectionTitle {
     margin-top: 20px;
 }
+
+.DayItems {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 8px 0 0;
+    border-top: 1px dashed rgba(0, 0, 0, 0.12);
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    li {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+
+        i {
+            opacity: 0.6;
+        }
+
+        b {
+            margin-left: auto;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+    }
+}
+
+.DayItemName {
+    display: flex;
+    flex-direction: column;
+
+    em {
+        font-style: normal;
+        font-size: 12px;
+        opacity: 0.6;
+    }
+}
+
+.HistoryAlloc {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.HistoryItems {
+    margin: 0 0 4px;
+    font-size: 12px;
+    opacity: 0.7;
+}
+
+.SelectAll {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    user-select: none;
+
+    input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        cursor: pointer;
+        accent-color: $primary;
+    }
+}

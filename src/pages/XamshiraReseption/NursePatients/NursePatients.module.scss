@@ -212,6 +212,27 @@
     }
 }
 
+.PayBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+
+  &.Paid {
+    background: #e6f6ec;
+    color: #1a8f4a;
+  }
+
+  &.Unpaid {
+    background: #fdeaea;
+    color: #d32f2f;
+  }
+}
+
 @media screen and (max-width: 500px) {
     .TopActions {
         width: 100%;
