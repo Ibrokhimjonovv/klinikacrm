@@ -127,18 +127,18 @@ const PatientAdmission = ({ onSuccess }) => {
     window.print();
   };
 
-  // const validateStep3 = () => {
-  //     const newErrors = {}
-  //     if (visitData.doctors.length === 0) newErrors.doctors = "Kamida bitta shifokor tanlanishi shart"
-  //     if (!visitData.complaint.trim()) newErrors.complaint = "Shikoyat kiritilishi shart"
-  //     setVisitErrors(newErrors)
-  //     return Object.keys(newErrors).length === 0
-  // }
+  const validateStep3 = () => {
+    const newErrors = {};
+    if (visitData.doctors.length === 0)
+      newErrors.doctors = "Kamida bitta shifokor tanlanishi shart";
+    setVisitErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
 
   const handleSubmitStep3 = async (e) => {
     e.preventDefault();
     setVisitServerError("");
-    // if (!validateStep3()) return
+    if (!validateStep3()) return
 
     setVisitLoading(true);
     try {
