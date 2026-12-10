@@ -11,6 +11,16 @@ const menuLinks = {
     main: [{ to: "/admin", icon: "bi-house-door", text: "Bosh sahifa" }],
     sections: [
       {
+        title: "BEMORLAR",
+        links: [
+          {
+            to: "/admin/patients",
+            icon: "bi-people",
+            text: "Barcha bemorlar",
+          },  
+        ],
+      },
+      {
         title: "XIZMATLAR",
         links: [
           { to: "/admin/services", icon: "bi-sliders2", text: "Servislar" },
@@ -48,6 +58,16 @@ const menuLinks = {
   cashier: {
     main: [{ to: "/cashier", icon: "bi-house-door", text: "Bosh sahifa" }],
     sections: [
+      {
+        title: "BEMORLAR",
+        links: [
+          {
+            to: "/cashier/patients",
+            icon: "bi-people",
+            text: "Barcha bemorlar",
+          },
+        ],
+      },
       {
         title: "UMUMIY TO'LOVLAR",
         links: [

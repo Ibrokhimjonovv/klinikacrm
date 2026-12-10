@@ -442,3 +442,175 @@ $success-bg: rgba(14, 27, 51, 0.06);
         color: #c0392b;
     }
 }
+
+
+.bedTable {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 16px;
+
+  th {
+    text-align: left;
+    padding: 12px 16px;
+    color: #64748b;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border-bottom: 1px solid #e2e8f0;
+    background-color: transparent;
+  }
+
+  td {
+    padding: 12px 16px;
+    font-size: 0.9rem;
+    color: #334155;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+
+  tr:last-child td {
+    border-bottom: none;
+  }
+
+  /* Holat yozuvlari (Band / Bo'sh) */
+  .occupied {
+    color: #ef4444;
+    font-weight: 600;
+  }
+  
+  .freeStatus {
+    color: #22c55e;
+    font-weight: 600;
+  }
+}
+
+/* Aylanuvchi ikonka animatsiyasi */
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+
+/* --- CHIROYLI MODAL STILLARI --- */
+.modalOverlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(15, 23, 42, 0.6); /* To'q ko'kish fon */
+  backdrop-filter: blur(3px); /* Orqa fonni xiralashtirish */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  animation: fadeIn 0.2s ease-out;
+}
+
+.modalContent {
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 24px;
+  width: 100%;
+  max-width: 400px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  animation: slideUp 0.3s ease-out;
+}
+
+.modalIcon {
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  margin-bottom: 16px;
+}
+
+.iconDanger {
+  background-color: #fee2e2;
+  color: #ef4444;
+}
+
+.iconSuccess {
+  background-color: #dcfce7;
+  color: #22c55e;
+}
+
+.iconInfo {
+  background-color: #e0f2fe;
+  color: #0284c7;
+}
+
+.modalTitle {
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #1e293b;
+  margin: 0 0 8px 0;
+}
+
+.modalMessage {
+  font-size: 0.95rem;
+  color: #64748b;
+  margin: 0 0 24px 0;
+  line-height: 1.5;
+}
+
+.modalActions {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+}
+
+.btnCancel,
+.btnConfirm {
+  flex: 1;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+}
+
+.btnCancel {
+  background-color: #f1f5f9;
+  color: #475569;
+  border-color: #e2e8f0;
+
+  &:hover {
+    background-color: #e2e8f0;
+  }
+}
+
+.btnConfirm {
+  background-color: #3b82f6;
+  color: #ffffff;
+
+  &:hover {
+    background-color: #2563eb;
+  }
+}
+
+.btnConfirmDanger {
+  background-color: #ef4444;
+
+  &:hover {
+    background-color: #dc2626;
+  }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}

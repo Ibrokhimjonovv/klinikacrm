@@ -8,6 +8,14 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
+import CashierPatients from './pages/Cashier/CashierPatients/CashierPatients';
+import CashierPatientDetail from './pages/Cashier/CashierPatients/CashierPatientDetail';
+
+import AdminPatients from './pages/Admin/AdminPatients/AdminPatients';
+import AdminPatientDetail from './pages/Admin/AdminPatients/AdminPatientsDetail';
+
+
+
 import s from "./App.module.scss";
 import WaitingNotification from "./components/Doctor/WaitingNotification/WaitingNotification";
 import Header from "./components/Header/Header";
@@ -210,6 +218,8 @@ function App() {
               {/* <Route path="/admin/nurses" element={<AdminNurses />} />
               <Route path="/admin/res-nurses" element={<AdminResNurses />} /> */}
               <Route path="/admin/medicines" element={<AdminMedicines />} />
+              <Route path="/admin/patients" element={<AdminPatients />} />
+              <Route path="/admin/patients/:id" element={<AdminPatientDetail />} />
             </>
           )}
           {role === "AssistantDoctor" && (
@@ -251,26 +261,16 @@ function App() {
             <>
               <Route path="/" element={<Navigate to="cashier" replace />} />
               <Route path="/cashier" element={<CashierHome />} />
-              <Route
-                path="/cashier/payments/visits"
-                element={<CashierVisitPayments />}
-              />
-              <Route
-                path="/cashier/payments/treatments"
-                element={<CashierTreatmentPayment />}
-              />
-              <Route
-                path="/cashier/payments/services"
-                element={<CashierServicesPayments />}
-              />
-              <Route
-                path="/cashier/payments/doctor-services"
-                element={<CashierDoctorServicesPayments />}
-              />
-              <Route
-                path="/cashier/payments/cancelled"
-                element={<CashierServicesCancelled />}
-              />
+
+              <Route path="/cashier/payments/visits" element={<CashierVisitPayments />} />
+              <Route path="/cashier/payments/treatments" element={<CashierTreatmentPayment />} />
+              <Route path="/cashier/payments/services" element={<CashierServicesPayments />} />
+              <Route path="/cashier/payments/doctor-services" element={<CashierDoctorServicesPayments />} />
+              <Route path="/cashier/payments/cancelled" element={<CashierServicesCancelled />} />
+
+              {/* Bemorlar bo'limi */}
+              <Route path="/cashier/patients" element={<CashierPatients />} />
+              <Route path="/cashier/patients/:id" element={<CashierPatientDetail />} />
             </>
           )}
           <Route path="*" element={<NotFound />} />
@@ -295,7 +295,7 @@ function MainLayout() {
 
   return (
     <div className={s.body}>
-      <div className={s.LogoWrapper} onClick={()=>navigate('/')}>
+      <div className={s.LogoWrapper} onClick={() => navigate('/')}>
         <img src={logo} className={s.Logo} alt="" />
         <span>AOC.UZ</span>
       </div>

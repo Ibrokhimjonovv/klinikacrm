@@ -181,6 +181,11 @@ const DoctorWaitingPatientTreatmentDetail = () => {
     const [selectedRoomId, setSelectedRoomId] = useState('')
     const [selectedBedId, setSelectedBedId] = useState('')
 
+    // SHABLONLAR (TEMPLATES) UCHUN STATELAR
+    const [templates, setTemplates] = useState([])
+    const [templatesLoading, setTemplatesLoading] = useState(false)
+    const [selectedTemplateId, setSelectedTemplateId] = useState('')
+
     const [modalOpen, setModalOpen] = useState(false)
     const [modalImage, setModalImage] = useState(null)
 
@@ -283,6 +288,24 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         }
     }
 
+    const fetchTemplates = async () => {
+        try {
+            setTemplatesLoading(true)
+            const token = localStorage.getItem('hospital_access')
+            const res = await fetch(`${api}/treatment-templates/`, {
+                method: 'GET',
+                headers: authHeaders(token),
+            })
+            if (!res.ok) throw new Error(`Templates HTTP error: ${res.status}`)
+            const data = await res.json()
+            setTemplates(Array.isArray(data) ? data : data.results || [])
+        } catch (err) {
+            console.error("Shablonlarni olishda xatolik:", err)
+        } finally {
+            setTemplatesLoading(false)
+        }
+    }
+
     const fetchDiagnosticRequests = async () => {
         try {
             setRequestsLoading(true)
@@ -317,6 +340,7 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         fetchPatient()
         fetchMedicines()
         fetchServices()
+        fetchTemplates() // <--- Shablonlar yuklanadi
     }, [id])
 
     useEffect(() => {
@@ -365,6 +389,7 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         setFinishNote('')
         setFinishError('')
         setActionMode('plan')
+        setSelectedTemplateId('') // Shablonni reset qilish
     }
 
     const closePanel = () => {
@@ -382,6 +407,46 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         setSelectedComplaintId(complaint.id)
         resetPlanState()
     }
+
+    // SHABLON TANLANGANDA AVTO-TO'LDIRISH
+    const handleSelectTemplate = (templateId) => {
+        setSelectedTemplateId(templateId);
+        if (!templateId) return;
+
+        const template = templates.find(t => t.id === Number(templateId));
+        if (!template) return;
+
+        // 1. Tashxis nomini yozish
+        setPlanDiagnosis(template.diagnosis || '');
+
+        // 2. Davolanish turi (agar shablonda bo'lsa)
+        if (template.care_type) {
+            setCareType(template.care_type);
+            if (template.care_type === 'INPATIENT' && rooms.length === 0) {
+                fetchRooms();
+            }
+        }
+
+        // 3. Kunlar va dorilarni to'ldirish
+        if (template.days && template.days.length > 0) {
+            setPlanMode('custom'); // "Har kuni alohida" rejimiga o'tish
+
+            const generatedDays = template.days.map(tDay => ({
+                id: nextId(),
+                note: tDay.note || '',
+                items: tDay.items.map(tItem => ({
+                    id: nextId(),
+                    text: tItem.text || '',
+                    time: tItem.time || '',
+                    servicePriceId: tItem.medicine ? String(tItem.medicine) : '',
+                    serviceId: tItem.service ? String(tItem.service) : '',
+                    quantity: tItem.quantity || 1,
+                }))
+            }));
+
+            setPlanDays(generatedDays);
+        }
+    };
 
     const makeEmptyMedia = () => ({ id: nextId(), file: null, media_text: '' })
     const addPlanMedia = () => setPlanMedia(prev => [...prev, makeEmptyMedia()])
@@ -1032,6 +1097,36 @@ const DoctorWaitingPatientTreatmentDetail = () => {
             </div>
 
             {renderActionSwitch()}
+
+            {/* SHABLON TANLASH DROPDOWN */}
+            <div style={{ marginBottom: '20px', padding: '16px', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0e1b33', fontWeight: '600', marginBottom: '8px' }}>
+                    <i className="bi bi-magic" style={{ color: '#3b82f6' }}></i>
+                    Tayyor shablondan foydalanish (Avto-to'ldirish)
+                </label>
+                <Select
+                    isDisabled={planSaving || templatesLoading}
+                    placeholder={templatesLoading ? "Shablonlar yuklanmoqda..." : "Shablonni tanlang..."}
+                    isSearchable
+                    options={templates.map(t => ({
+                        value: t.id,
+                        label: t.name
+                    }))}
+                    value={
+                        selectedTemplateId 
+                            ? { 
+                                value: selectedTemplateId, 
+                                label: templates.find(t => t.id === Number(selectedTemplateId))?.name 
+                              } 
+                            : null
+                    }
+                    onChange={(selected) => handleSelectTemplate(selected ? selected.value : '')}
+                    styles={SERVICE_SELECT_STYLES}
+                />
+                <span style={{ display: 'block', fontSize: '0.75rem', color: '#64748b', marginTop: '6px' }}>
+                    Shablonni tanlasangiz, tashxis, kunlar va dorilar avtomatik to'ldiriladi. Keyin o'zingiz tahrirlashingiz mumkin.
+                </span>
+            </div>
 
             <div className={s.Field}>
                 <label>Tashxis nomi *</label>

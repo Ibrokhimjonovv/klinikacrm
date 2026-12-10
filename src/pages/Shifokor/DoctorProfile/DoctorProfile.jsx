@@ -1,15 +1,196 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import s from "./DoctorProfile.module.scss";
 import { useAppContext } from '../../../context/context';
 import Modal from '../../../components/Modal/Modal';
 import EditProfile from '../../../components/shared/EditProfile/EditProfile';
+import { api } from '../../../App';
+
+const authHeaders = (token) => ({
+  'Authorization': `Bearer ${token}`,
+});
 
 const DoctorProfile = () => {
   const [editOpen, setEditOpen] = useState(false);
+  const [templateModalOpen, setTemplateModalOpen] = useState(false);
+  
+  // Shablonlar uchun state'lar
+  const [templates, setTemplates] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Yangi shablon yaratish uchun state'lar
+  const [newTplName, setNewTplName] = useState('');
+  const [newTplDiagnosis, setNewTplDiagnosis] = useState('');
+  const [newTplDays, setNewTplDays] = useState([{ id: 1, items: [{ id: 1, text: '', service: '', medicine: '', quantity: 1 }] }]);
+  const [isSaving, setIsSaving] = useState(false);
+
+  // Dori va Xizmatlar ro'yxati
+  const [services, setServices] = useState([]);
+  const [medicines, setMedicines] = useState([]);
 
   const { user, doctorCounts } = useAppContext();
-
   const doctor = user?.doctor;
+
+  // 1. Shablonlarni yuklash
+  const fetchTemplates = async () => {
+    try {
+      setLoading(true);
+      const token = localStorage.getItem("hospital_access");
+      const res = await fetch(`${api}/treatment-templates/`, {
+        headers: authHeaders(token),
+      });
+      if (!res.ok) throw new Error("Xatolik");
+      const data = await res.json();
+      setTemplates(Array.isArray(data) ? data : data.results || []);
+    } catch (err) {
+      console.error("Shablonlarni yuklashda xatolik:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // 2. Dori va Xizmatlarni yuklash (Shablon yaratish uchun kerak)
+  const fetchServicesAndMedicines = async () => {
+    try {
+      const token = localStorage.getItem("hospital_access");
+      
+      const [srvRes, medRes] = await Promise.all([
+        fetch(`${api}/services/`, { headers: authHeaders(token) }),
+        fetch(`${api}/medicine/`, { headers: authHeaders(token) })
+      ]);
+
+      if (srvRes.ok) {
+        const srvData = await srvRes.json();
+        setServices(Array.isArray(srvData) ? srvData : srvData.results || []);
+      }
+      if (medRes.ok) {
+        const medData = await medRes.json();
+        setMedicines(Array.isArray(medData) ? medData : medData.results || []);
+      }
+    } catch (err) {
+      console.error("Ma'lumotlarni yuklashda xatolik:", err);
+    }
+  };
+
+  useEffect(() => {
+    fetchTemplates();
+    fetchServicesAndMedicines();
+  }, []);
+
+  // 3. O'chirish funksiyasi
+  const handleDeleteTemplate = async (id) => {
+    if (!window.confirm("Rostdan ham bu tashxis shablonini o'chirmoqchimisiz?")) return;
+    
+    try {
+      const token = localStorage.getItem("hospital_access");
+      const res = await fetch(`${api}/treatment-templates/${id}/`, {
+        method: "DELETE",
+        headers: authHeaders(token),
+      });
+      if (res.ok) {
+        setTemplates((prev) => prev.filter((t) => t.id !== id));
+      } else {
+        alert("O'chirishda xatolik yuz berdi");
+      }
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  // --- YANGI SHABLON YARATISH LOGIKASI ---
+  const handleAddDay = () => {
+    setNewTplDays(prev => [
+      ...prev, 
+      { id: Date.now(), items: [{ id: Date.now() + 1, text: '', service: '', medicine: '', quantity: 1 }] }
+    ]);
+  };
+
+  const handleRemoveDay = (dayId) => {
+    setNewTplDays(prev => prev.filter(d => d.id !== dayId));
+  };
+
+  const handleAddItem = (dayId) => {
+    setNewTplDays(prev => prev.map(d => {
+      if (d.id === dayId) {
+        return { ...d, items: [...d.items, { id: Date.now(), text: '', service: '', medicine: '', quantity: 1 }] };
+      }
+      return d;
+    }));
+  };
+
+  const handleRemoveItem = (dayId, itemId) => {
+    setNewTplDays(prev => prev.map(d => {
+      if (d.id === dayId) {
+        return { ...d, items: d.items.filter(i => i.id !== itemId) };
+      }
+      return d;
+    }));
+  };
+
+  const handleItemChange = (dayId, itemId, field, value) => {
+    setNewTplDays(prev => prev.map(d => {
+      if (d.id === dayId) {
+        return {
+          ...d,
+          items: d.items.map(i => i.id === itemId ? { ...i, [field]: value } : i)
+        };
+      }
+      return d;
+    }));
+  };
+
+  const handleSaveTemplate = async () => {
+    if (!newTplName.trim() || !newTplDiagnosis.trim()) {
+      alert("Iltimos, shablon nomi va tashxisni kiriting!");
+      return;
+    }
+
+    setIsSaving(true);
+    try {
+      const token = localStorage.getItem("hospital_access");
+      
+      // Backend kutayotgan formatga keltiramiz
+      const payload = {
+        name: newTplName,
+        diagnosis: newTplDiagnosis,
+        days: newTplDays.map((day, index) => ({
+          day_number: index + 1,
+          note: "",
+          items: day.items.map(item => ({
+            text: item.text || "Muolaja",
+            service: item.service || null,
+            medicine: item.medicine || null,
+            quantity: Number(item.quantity) || 1
+          }))
+        }))
+      };
+
+      const res = await fetch(`${api}/treatment-templates/`, {
+        method: "POST",
+        headers: {
+          ...authHeaders(token),
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (res.ok) {
+        setTemplateModalOpen(false);
+        setNewTplName('');
+        setNewTplDiagnosis('');
+        setNewTplDays([{ id: 1, items: [{ id: 1, text: '', service: '', medicine: '', quantity: 1 }] }]);
+        fetchTemplates(); // Ro'yxatni yangilash
+      } else {
+        const errData = await res.json();
+        console.error("Saqlashda xatolik:", errData);
+        alert("Saqlashda xatolik yuz berdi. Konsolni tekshiring.");
+      }
+    } catch (err) {
+      console.error(err);
+      alert("Serverga ulanishda xatolik!");
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <div className={s.ProfilePage}>
@@ -23,120 +204,207 @@ const DoctorProfile = () => {
               doctor?.first_name?.[0] || "D"
             )}
           </div>
-
           <div>
-            <h1>
-              {doctor?.first_name} {doctor?.last_name}
-            </h1>
-
+            <h1>{doctor?.first_name} {doctor?.last_name}</h1>
             <p>{doctor?.department_name}</p>
           </div>
         </div>
-
-        <button
-          className={s.EditBtn}
-          onClick={() => setEditOpen(true)}
-        >
-          <i className="bi bi-pencil-square"></i>
-          Profilni tahrirlash
+        <button className={s.EditBtn} onClick={() => setEditOpen(true)}>
+          <i className="bi bi-pencil-square"></i> Profilni tahrirlash
         </button>
       </div>
 
       <div className={s.StatsGrid}>
-
         <div className={s.StatCard}>
           <i className="bi bi-activity"></i>
           <h2>{doctorCounts?.process || 0}</h2>
           <span>Jarayondagi bemorlar</span>
         </div>
-
         <div className={s.StatCard}>
           <i className="bi bi-check-circle-fill"></i>
           <h2>{doctorCounts?.completed || 0}</h2>
           <span>Yakunlangan davolashlar</span>
         </div>
-
         <div className={s.StatCard}>
-          {/* <i className="bi bi-people-fill"></i> */}
-          {/* <h2>{doctorCounts?.all || 0}</h2>
-                    <span>Jami bemorlar</span> */}
           <i className="bi bi-award-fill"></i>
           <h2>{doctor?.experience_years}+ yil</h2>
           <span>Tajriba</span>
         </div>
-
       </div>
 
       <div className={s.InfoSection}>
-
         <div className={s.InfoCard}>
-          <h3>
-            <i className="bi bi-person-vcard"></i>
-            Shaxsiy ma'lumotlar
-          </h3>
-
-          <div className={s.InfoRow}>
-            <span>F.I.O</span>
-            <p>
-              {doctor?.last_name} {doctor?.first_name} {doctor?.middle_name}
-            </p>
-          </div>
-
-          <div className={s.InfoRow}>
-            <span>Mutaxassislik</span>
-            <p>{doctor?.specialty_name}</p>
-          </div>
-
-          {/* <div className={s.InfoRow}>
-            <span>Lavozim</span>
-            <p>{doctor?.department}</p>
-          </div> */}
-
-          <div className={s.InfoRow}>
-            <span>Tajriba</span>
-            <p>{doctor?.experience_years || 0} yil</p>
-          </div>
+          <h3><i className="bi bi-person-vcard"></i> Shaxsiy ma'lumotlar</h3>
+          <div className={s.InfoRow}><span>F.I.O</span><p>{doctor?.last_name} {doctor?.first_name} {doctor?.middle_name}</p></div>
+          <div className={s.InfoRow}><span>Mutaxassislik</span><p>{doctor?.specialty_name}</p></div>
+          <div className={s.InfoRow}><span>Tajriba</span><p>{doctor?.experience_years || 0} yil</p></div>
         </div>
-
         <div className={s.InfoCard}>
-          <h3>
-            <i className="bi bi-telephone"></i>
-            Aloqa ma'lumotlari
-          </h3>
-
-          <div className={s.InfoRow}>
-            <span>Telefon</span>
-            <p>{doctor?.contact_number || "-"}</p>
-          </div>
-
-          <div className={s.InfoRow}>
-            <span>Manzil</span>
-            <p>{doctor?.address || "-"}</p>
-          </div>
-
-          {/* <div className={s.InfoRow}>
-                        <span>Login</span>
-                        <p>{user?.username}</p>
-                    </div>
-
-                    <div className={s.InfoRow}>
-                        <span>Rol</span>
-                        <p>Shifokor</p>
-                    </div> */}
+          <h3><i className="bi bi-telephone"></i> Aloqa ma'lumotlari</h3>
+          <div className={s.InfoRow}><span>Telefon</span><p>{doctor?.contact_number || "-"}</p></div>
+          <div className={s.InfoRow}><span>Manzil</span><p>{doctor?.address || "-"}</p></div>
         </div>
-
       </div>
 
-      <Modal
-        isOpen={editOpen}
-        onClose={() => setEditOpen(false)}
-      >
-        <EditProfile
-          role="doctor"
-          title="Profilni tahrirlash"
-          subtitle="Shifokor ma'lumotlarini yangilang"
-          onSubmit={() => setEditOpen(false)}
-        />
+      {/* ========================================================= */}
+      {/* TASHXISLAR RO'YXATI (SHABLONLAR) */}
+      {/* ========================================================= */}
+      <div className={s.TemplatesSection}>
+        <div className={s.TemplatesHeader}>
+          <div>
+            <h2><i className="bi bi-clipboard2-pulse"></i> Tashxislar ro'yxati (Shablonlar)</h2>
+            <p>Bemorlarga reja yozishda tez foydalanish uchun tayyor shablonlar</p>
+          </div>
+          <button className={s.AddTemplateBtn} onClick={() => setTemplateModalOpen(true)}>
+            <i className="bi bi-plus-lg"></i> Yangi shablon
+          </button>
+        </div>
+
+        {loading ? (
+          <div className={s.EmptyTemplates}><i className="bi bi-arrow-repeat"></i><p>Yuklanmoqda...</p></div>
+        ) : templates.length === 0 ? (
+          <div className={s.EmptyTemplates}><i className="bi bi-folder2-open"></i><p>Hali shablonlar yaratilmagan</p></div>
+        ) : (
+          <div className={s.TemplatesGrid}>
+            {templates.map(tpl => (
+              <div key={tpl.id} className={s.TemplateCard}>
+                <div className={s.TemplateCardTop}>
+                  <span className={s.TemplateBadge}>{tpl.days?.length || 0} kunlik</span>
+                  <div className={s.TemplateActions}>
+                    <button title="O'chirish" onClick={() => handleDeleteTemplate(tpl.id)} className={s.DeleteBtn}>
+                      <i className="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </div>
+                <h3>{tpl.name}</h3>
+                <p className={s.TemplateDiagnosis}>Tashxis: <strong>{tpl.diagnosis}</strong></p>
+                <div className={s.TemplateMeta}>
+                  <span><i className="bi bi-list-task"></i> {tpl.days?.reduce((acc, d) => acc + (d.items?.length || 0), 0) || 0} ta muolaja</span>
+                  <span><i className="bi bi-calendar3"></i> {new Date(tpl.created_at).toLocaleDateString()}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Profilni tahrirlash modali */}
+      <Modal isOpen={editOpen} onClose={() => setEditOpen(false)}>
+        <EditProfile role="doctor" title="Profilni tahrirlash" subtitle="Shifokor ma'lumotlarini yangilang" onSubmit={() => setEditOpen(false)} />
+      </Modal>
+
+      {/* YANGI SHABLON YARATISH MODALI */}
+      <Modal isOpen={templateModalOpen} onClose={() => setTemplateModalOpen(false)} fullWidth>
+        <div className={s.TemplateModalContent}>
+          <h2>Yangi shablon yaratish</h2>
+          <p>Bu shablonni keyinchalik bemorlarga reja yozishda ishlatasiz</p>
+
+          <div className={s.FormGroup}>
+            <label>Shablon nomi *</label>
+            <input 
+              type="text" 
+              placeholder="Masalan: 10 kunlik bel og'rig'i" 
+              value={newTplName}
+              onChange={(e) => setNewTplName(e.target.value)}
+            />
+          </div>
+
+          <div className={s.FormGroup}>
+            <label>Tashxis (Avto-to'ldirish uchun) *</label>
+            <input 
+              type="text" 
+              placeholder="Masalan: Osteoxondroz" 
+              value={newTplDiagnosis}
+              onChange={(e) => setNewTplDiagnosis(e.target.value)}
+            />
+          </div>
+
+          <div className={s.DaysBlock}>
+            <div className={s.DaysHeader}>
+              <h3>Davolanish kunlari</h3>
+              <button onClick={handleAddDay} type="button" className={s.AddDayBtn}>
+                <i className="bi bi-plus"></i> Kun qo'shish
+              </button>
+            </div>
+
+            {newTplDays.map((day, dayIdx) => (
+              <div key={day.id} className={s.DayCard}>
+                <div className={s.DayHeader}>
+                  <span>{dayIdx + 1}-kun</span>
+                  {newTplDays.length > 1 && (
+                    <button onClick={() => handleRemoveDay(day.id)} type="button" className={s.DeleteBtn}>
+                      <i className="bi bi-trash"></i>
+                    </button>
+                  )}
+                </div>
+
+                <div className={s.ItemsList}>
+                  {day.items.map((item, itemIdx) => (
+                    <div key={item.id} className={s.ItemRow}>
+                      <span className={s.ItemNum}>{itemIdx + 1}</span>
+                      
+                      <input 
+                        type="text" 
+                        placeholder="Muolaja (masalan: Ukol qilish)" 
+                        value={item.text}
+                        onChange={(e) => handleItemChange(day.id, item.id, 'text', e.target.value)}
+                        className={s.ItemInput}
+                      />
+
+                      <select 
+                        value={item.medicine}
+                        onChange={(e) => handleItemChange(day.id, item.id, 'medicine', e.target.value)}
+                        className={s.ItemSelect}
+                      >
+                        <option value="">Dori tanlang</option>
+                        {medicines.map(m => (
+                          <option key={m.id} value={m.id}>{m.name}</option>
+                        ))}
+                      </select>
+
+                      <input 
+                        type="number" 
+                        min="1"
+                        placeholder="Soni" 
+                        value={item.quantity}
+                        onChange={(e) => handleItemChange(day.id, item.id, 'quantity', e.target.value)}
+                        className={s.ItemQty}
+                      />
+
+                      <select 
+                        value={item.service}
+                        onChange={(e) => handleItemChange(day.id, item.id, 'service', e.target.value)}
+                        className={s.ItemSelect}
+                      >
+                        <option value="">Xizmat tanlang</option>
+                        {services.map(srv => (
+                          <option key={srv.id} value={srv.id}>{srv.name}</option>
+                        ))}
+                      </select>
+
+                      {day.items.length > 1 && (
+                        <button onClick={() => handleRemoveItem(day.id, item.id)} type="button" className={s.DeleteBtn}>
+                          <i className="bi bi-x"></i>
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  
+                  <button onClick={() => handleAddItem(day.id)} type="button" className={s.AddItemBtn}>
+                    <i className="bi bi-plus"></i> Muolaja/Dori qo'shish
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className={s.ModalActions}>
+            <button onClick={() => setTemplateModalOpen(false)} className={s.CancelBtn}>Bekor qilish</button>
+            <button onClick={handleSaveTemplate} className={s.SaveBtn} disabled={isSaving}>
+              {isSaving ? 'Saqlanmoqda...' : 'Saqlash'}
+            </button>
+          </div>
+        </div>
       </Modal>
 
     </div>
