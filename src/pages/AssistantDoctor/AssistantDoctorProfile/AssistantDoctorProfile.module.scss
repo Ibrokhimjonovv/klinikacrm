@@ -199,6 +199,219 @@
     }
 }
 
+.SecuritySection {
+    margin-top: 8px;
+}
+
+.SecurityCard {
+    background: #fff;
+    border-radius: 20px;
+    padding: 22px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .05);
+    border: 1px solid #e2e8f0;
+    flex-wrap: wrap;
+
+    h3 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0 0 6px;
+        color: #0e1b33;
+        font-size: 18px;
+        font-weight: 700;
+
+        i {
+            color: #16264a;
+            font-size: 20px;
+        }
+    }
+
+    p {
+        margin: 0;
+        color: #64748b;
+        font-size: 14px;
+    }
+}
+
+.SecurityInfo {
+    display: flex;
+    flex-direction: column;
+}
+
+.PasswordBtn {
+    border: none;
+    cursor: pointer;
+    background: #0e1b33;
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transition: .2s;
+
+    i {
+        font-size: 16px;
+    }
+
+    &:hover {
+        background: #1e2f4f;
+        transform: translateY(-2px);
+    }
+}
+
+.PasswordModalContent {
+    padding: 28px 28px 24px;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.PasswordModalHead {
+    margin-bottom: 22px;
+    padding-right: 30px;
+
+    h2 {
+        margin: 0 0 8px;
+        font-size: 1.4rem;
+        font-weight: 700;
+        color: #0e1b33;
+    }
+
+    p {
+        margin: 0;
+        font-size: 0.9rem;
+        color: #64748b;
+        line-height: 1.5;
+    }
+}
+
+.PasswordForm {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.PasswordField {
+    display: flex;
+    flex-direction: column;
+
+    label {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #334155;
+        margin-bottom: 8px;
+    }
+
+    input {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 12px 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        font-size: 0.95rem;
+        color: #0e1b33;
+        background: #fff;
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+
+        &::placeholder {
+            color: #94a3b8;
+        }
+
+        &:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+        }
+
+        &:disabled {
+            background: #f8fafc;
+            cursor: not-allowed;
+        }
+    }
+}
+
+.PasswordError {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 14px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+    color: #dc2626;
+    font-size: 0.9rem;
+}
+
+.PasswordSuccess {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding: 10px 14px;
+    background: #dcfce7;
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    color: #166534;
+    font-size: 0.9rem;
+}
+
+.PasswordActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 8px;
+    padding-top: 18px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.PasswordCancelBtn {
+    padding: 11px 20px;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #475569;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+
+    &:hover {
+        background: #f1f5f9;
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+}
+
+.PasswordSaveBtn {
+    padding: 11px 22px;
+    border-radius: 10px;
+    border: none;
+    background: #0e1b33;
+    color: #fff;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+
+    &:hover {
+        background: #1e2f4f;
+    }
+
+    &:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+}
+
 @media (max-width: 900px) {
     .ProfileHeader {
         flex-direction: column;

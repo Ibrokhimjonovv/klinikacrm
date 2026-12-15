@@ -2,7 +2,9 @@ import s from "./Header.module.scss";
 import { useLocation, Link } from "react-router-dom";
 import { useAppContext } from "../../context/context";
 import React, { useState, useLayoutEffect, useEffect } from "react";
-import logo from "../../assets/headerLogo.png"
+import logo from "../../assets/headerLogo.png";
+import { useTour } from "../../hooks/useTour";
+import { tourRoleKey } from "../../tours";
 
 const SIDEBAR_STORAGE_KEY = "klinika_sidebar_collapsed";
 
@@ -17,7 +19,7 @@ const menuLinks = {
             to: "/admin/patients",
             icon: "bi-people",
             text: "Barcha bemorlar",
-          },  
+          },
         ],
       },
       {
@@ -45,7 +47,11 @@ const menuLinks = {
       {
         title: "Tashqi Doktorlar",
         links: [
-          { to: "/admin/external-doctors", icon: "bi-people", text: "Tashqi xodimlar" },
+          {
+            to: "/admin/external-doctors",
+            icon: "bi-people",
+            text: "Tashqi xodimlar",
+          },
         ],
       },
       {
@@ -288,6 +294,8 @@ const parseTo = (to) => {
   return { path, flow: params.get("flow") };
 };
 
+const navId = (to) => `nav:${to}`;
+
 const Header = ({ onClose }) => {
   const {
     user,
@@ -327,6 +335,12 @@ const Header = ({ onClose }) => {
     setCollapsed(next);
     localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
   };
+
+  const { tourElement, startTour } = useTour(
+    tourRoleKey(user?.role),
+    "sidebar",
+    !loading && !!user && location.pathname !== "/sign-in",
+  );
 
   if (location.pathname === "/sign-in") {
     return null;
@@ -418,6 +432,7 @@ const Header = ({ onClose }) => {
 
   return (
     <div className={`${s.aside} ${collapsed && !isMobile ? s.collapsed : ""}`}>
+      {tourElement}
       <div className={s.Logo}>
         <div className={s.LogoImg}>
           <div className={s.LogoMark}>
@@ -427,6 +442,7 @@ const Header = ({ onClose }) => {
         </div>
         <button
           className={s.arrow}
+          data-tour="nav-collapse"
           onClick={isMobile ? onClose : toggleSidebar}
         >
           {isMobile ? (
@@ -448,6 +464,7 @@ const Header = ({ onClose }) => {
               <li key={index}>
                 <Link
                   to={link.to}
+                  data-tour={navId(link.to)}
                   className={isActive(link.to, true) ? s.ActiveLink : ""}
                 >
                   <span className={s.icon}>
@@ -485,6 +502,7 @@ const Header = ({ onClose }) => {
                 <li key={index}>
                   <Link
                     to={link.to}
+                    data-tour={navId(link.to)}
                     className={isActive(link.to) ? s.ActiveLink : ""}
                   >
                     <span className={s.icon}>
@@ -514,6 +532,7 @@ const Header = ({ onClose }) => {
                     <li key={index} className={s.HasSubmenu}>
                       <button
                         type="button"
+                        data-tour={navId(link.to)}
                         className={`${s.SubmenuToggle} ${childActive ? s.ActiveLink : ""}`}
                         onClick={() => toggleMenu(link.to)}
                         aria-expanded={expanded}
@@ -538,6 +557,7 @@ const Header = ({ onClose }) => {
                             <li key={ci}>
                               <Link
                                 to={child.to}
+                                data-tour={navId(child.to)}
                                 className={
                                   isChildActive(child) ? s.ActiveLink : ""
                                 }
@@ -559,6 +579,7 @@ const Header = ({ onClose }) => {
                   <li key={index}>
                     <Link
                       to={link.to}
+                      data-tour={navId(link.to)}
                       className={isActive(link.to) ? s.ActiveLink : ""}
                     >
                       <span className={s.icon}>
@@ -588,6 +609,7 @@ const Header = ({ onClose }) => {
                 <li key={index}>
                   <Link
                     to={link.to}
+                    data-tour={navId(link.to)}
                     className={isActive(link.to) ? s.ActiveLink : ""}
                   >
                     <span className={s.icon}>
@@ -613,6 +635,7 @@ const Header = ({ onClose }) => {
                 <li key={index}>
                   <Link
                     to={link.to}
+                    data-tour={navId(link.to)}
                     className={isActive(link.to) ? s.ActiveLink : ""}
                   >
                     <span className={s.icon}>
@@ -639,6 +662,7 @@ const Header = ({ onClose }) => {
                 <li key={index}>
                   <Link
                     to={link.to}
+                    data-tour={navId(link.to)}
                     className={isActive(link.to) ? s.ActiveLink : ""}
                   >
                     <span className={s.icon}>
@@ -662,6 +686,7 @@ const Header = ({ onClose }) => {
                 <li key={index}>
                   <Link
                     to={link.to}
+                    data-tour={navId(link.to)}
                     className={isActive(link.to) ? s.ActiveLink : ""}
                   >
                     <span className={s.icon}>
@@ -678,7 +703,7 @@ const Header = ({ onClose }) => {
       </div>
 
       <div className={s.AsideBottom}>
-        <div className={s.Me}>
+        <div className={s.Me} data-tour="nav-me">
           <div className={s.ProfileLogo}>
             {profileImage ? (
               <img
@@ -702,7 +727,7 @@ const Header = ({ onClose }) => {
             {/* <p>{userRole()}</p> */}
           </div>
         </div>
-        <button className={s.Logout} onClick={logout}>
+        <button className={s.Logout} onClick={logout} data-tour="nav-logout">
           <i className="bi bi-box-arrow-left"></i>
           <span className={s.text}>Chiqish</span>
         </button>

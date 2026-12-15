@@ -5,6 +5,9 @@ import { api } from "../../../App";
 import { useToast } from "../../../context/ToastContext";
 import Pagination from "../../../components/shared/Pagination/Pagination";
 import usePagination from "../../../components/shared/Pagination/usePagination";
+import { useAppContext } from "../../../context/context";
+import { useTour } from "../../../hooks/useTour";
+import { tourRoleKey } from "../../../tours";
 
 const ASSIGNED_PATH = "/doctor/my-direct-tasks/";
 const taskRoute = (id) => `/doctor/patients/examination/${id}`;
@@ -73,6 +76,7 @@ const genderLabel = (g) =>
 const AssistantDoctorExcaminationPatients = () => {
   const navigate = useNavigate();
   const { serviceId } = useParams();
+  const { user } = useAppContext();
   const [view, setView] = useState("table");
   const [search, setSearch] = useState("");
   const { showToast } = useToast();
@@ -105,9 +109,7 @@ const AssistantDoctorExcaminationPatients = () => {
         const data = await res.json();
         const list = Array.isArray(data) ? data : data.results || [];
 
-        setItems(
-          list.map(normalizeTask).filter((p) => p.hasPatient), // bemori yo'q yozuvlarni tashlab yuboramiz
-        );
+        setItems(list.map(normalizeTask).filter((p) => p.hasPatient));
       } catch (err) {
         console.error("API xatosi:", err);
         setError(err.message);
@@ -138,6 +140,7 @@ const AssistantDoctorExcaminationPatients = () => {
 
   const { pageItems, page, setPage, pageSize, setPageSize, total } =
     usePagination(filtered, 100);
+
   const handleRowClick = (p) => {
     if (!p.isPaid) {
       showToast(
@@ -148,6 +151,13 @@ const AssistantDoctorExcaminationPatients = () => {
     }
     navigate(taskRoute(p.id));
   };
+
+  const tourRole = tourRoleKey(user?.role);
+  const { tourElement: pageTour } = useTour(
+    tourRole,
+    "assistantExaminationPatients",
+    !loading && !!user,
+  );
 
   if (loading) {
     return (
@@ -167,6 +177,8 @@ const AssistantDoctorExcaminationPatients = () => {
 
   return (
     <div className={s.PatientsPage}>
+      {pageTour}
+
       <div className={s.TopRow}>
         <div>
           <h1>Ko'rikdagi bemorlar</h1>
@@ -175,7 +187,7 @@ const AssistantDoctorExcaminationPatients = () => {
           </p>
         </div>
 
-        <div className={s.ViewSwitch}>
+        <div className={s.ViewSwitch} data-tour="assistant-exam-view">
           <button
             className={view === "table" ? s.Active : ""}
             onClick={() => setView("table")}
@@ -192,7 +204,7 @@ const AssistantDoctorExcaminationPatients = () => {
       </div>
 
       <div className={s.SearchRow}>
-        <div className={s.SearchBox}>
+        <div className={s.SearchBox} data-tour="assistant-exam-search">
           <i className="bi bi-search"></i>
           <input
             type="text"
@@ -201,7 +213,7 @@ const AssistantDoctorExcaminationPatients = () => {
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
-        <div className={s.FilterTabs}>
+        <div className={s.FilterTabs} data-tour="assistant-exam-payfilter">
           {[
             { key: "ALL", label: "Barchasi", count: items.length },
             { key: "PAID", label: "To'langan", count: paidCount },
@@ -217,7 +229,7 @@ const AssistantDoctorExcaminationPatients = () => {
           ))}
         </div>
 
-        <div className={s.FilterTabs}>
+        <div className={s.FilterTabs} data-tour="assistant-exam-statusfilter">
           {[
             { key: "ALL", label: "Barcha holat", count: items.length },
             {
@@ -253,7 +265,7 @@ const AssistantDoctorExcaminationPatients = () => {
       )}
 
       {view === "table" && filtered.length > 0 && (
-        <div className={s.TableWrap}>
+        <div className={s.TableWrap} data-tour="assistant-exam-content">
           <table className={s.Table}>
             <thead>
               <tr>
@@ -318,7 +330,7 @@ const AssistantDoctorExcaminationPatients = () => {
       )}
 
       {view === "card" && filtered.length > 0 && (
-        <div className={s.CardsGrid}>
+        <div className={s.CardsGrid} data-tour="assistant-exam-content">
           {pageItems.map((p) => {
             const age = calcAge(p.birth_date);
             return (

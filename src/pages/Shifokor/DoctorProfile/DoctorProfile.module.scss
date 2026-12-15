@@ -1,236 +1,236 @@
 .ProfilePage {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
 }
 
 .ProfileHeader {
-    background: linear-gradient(180deg, #16274A 0%, #0E1B33 100%);
-    border-radius: 28px;
-    padding: 30px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    color: white;
-    box-shadow: 0 15px 40px rgba(14, 27, 51, 0.25);
+  background: linear-gradient(180deg, #16274A 0%, #0E1B33 100%);
+  border-radius: 28px;
+  padding: 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: white;
+  box-shadow: 0 15px 40px rgba(14, 27, 51, 0.25);
 }
 
 .ProfileInfo {
-    display: flex;
-    align-items: center;
-    gap: 20px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
 
-    h1 {
-        margin: 0;
-        font-size: 30px;
-        font-weight: 700;
-        line-height: 1.2;
-    }
+  h1 {
+    margin: 0;
+    font-size: 30px;
+    font-weight: 700;
+    line-height: 1.2;
+  }
 
-    p {
-        margin-top: 8px;
-        color: rgba(255, 255, 255, .75);
-        font-size: 15px;
-    }
+  p {
+    margin-top: 8px;
+    color: rgba(255, 255, 255, .75);
+    font-size: 15px;
+  }
 }
 
 .Avatar {
-    width: 95px;
-    height: 95px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, .12);
-    backdrop-filter: blur(10px);
-    border: 2px solid rgba(255, 255, 255, .15);
+  width: 95px;
+  height: 95px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .12);
+  backdrop-filter: blur(10px);
+  border: 2px solid rgba(255, 255, 255, .15);
 
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 
-    font-size: 38px;
-    font-weight: 700;
-    color: white;
+  font-size: 38px;
+  font-weight: 700;
+  color: white;
 
-    img {
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-        border-radius: inherit;
-    }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: inherit;
+  }
 }
 
 .EditBtn {
-    border: none;
-    outline: none;
-    cursor: pointer;
+  border: none;
+  outline: none;
+  cursor: pointer;
 
-    background: white;
+  background: white;
+  color: #0e1b33;
+
+  padding: 14px 22px;
+  border-radius: 14px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  font-weight: 600;
+  transition: .25s;
+
+  i {
+    font-size: 18px;
+  }
+
+  &:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 25px rgba(255, 255, 255, .15);
+  }
+}
+
+.StatsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+
+.StatCard {
+  background: white;
+  border-radius: 24px;
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .05);
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+
+  transition: .25s;
+
+  &:hover {
+    transform: translateY(-4px);
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    height: 5px;
+    background: linear-gradient(90deg,
+        #0e1b33,
+        #16264a);
+  }
+
+  i {
+    font-size: 34px;
+    color: #16264a;
+    margin-bottom: 12px;
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 34px;
+    font-weight: 700;
     color: #0e1b33;
+  }
 
-    padding: 14px 22px;
-    border-radius: 14px;
+  span {
+    margin-top: 6px;
+    color: #64748b;
+    font-size: 14px;
+  }
+}
 
+.InfoSection {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 20px;
+}
+
+.InfoCard {
+  background: white;
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .05);
+
+  h3 {
     display: flex;
     align-items: center;
     gap: 10px;
 
-    font-weight: 600;
-    transition: .25s;
+    margin: 0 0 22px;
+
+    color: #0e1b33;
+    font-size: 18px;
+    font-weight: 700;
 
     i {
-        font-size: 18px;
+      color: #16264a;
+      font-size: 20px;
     }
-
-    &:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 10px 25px rgba(255, 255, 255, .15);
-    }
-}
-
-.StatsGrid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-}
-
-.StatCard {
-    background: white;
-    border-radius: 24px;
-    padding: 24px;
-    position: relative;
-    overflow: hidden;
-
-    box-shadow: 0 10px 30px rgba(0, 0, 0, .05);
-
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-
-    transition: .25s;
-
-    &:hover {
-        transform: translateY(-4px);
-    }
-
-    &::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        height: 5px;
-        background: linear-gradient(90deg,
-                #0e1b33,
-                #16264a);
-    }
-
-    i {
-        font-size: 34px;
-        color: #16264a;
-        margin-bottom: 12px;
-    }
-
-    h2 {
-        margin: 0;
-        font-size: 34px;
-        font-weight: 700;
-        color: #0e1b33;
-    }
-
-    span {
-        margin-top: 6px;
-        color: #64748b;
-        font-size: 14px;
-    }
-}
-
-.InfoSection {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-}
-
-.InfoCard {
-    background: white;
-    border-radius: 24px;
-    padding: 24px;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, .05);
-
-    h3 {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-
-        margin: 0 0 22px;
-
-        color: #0e1b33;
-        font-size: 18px;
-        font-weight: 700;
-
-        i {
-            color: #16264a;
-            font-size: 20px;
-        }
-    }
+  }
 }
 
 .InfoRow {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
 
-    padding: 15px 0;
-    border-bottom: 1px solid #edf2f7;
+  padding: 15px 0;
+  border-bottom: 1px solid #edf2f7;
 
-    &:last-child {
-        border-bottom: none;
-    }
+  &:last-child {
+    border-bottom: none;
+  }
 
-    span {
-        color: #64748b;
-        font-size: 14px;
-    }
+  span {
+    color: #64748b;
+    font-size: 14px;
+  }
 
-    p {
-        margin: 0;
-        color: #0e1b33;
-        font-weight: 600;
-        text-align: right;
-        max-width: 60%;
-        word-break: break-word;
-    }
+  p {
+    margin: 0;
+    color: #0e1b33;
+    font-weight: 600;
+    text-align: right;
+    max-width: 60%;
+    word-break: break-word;
+  }
 }
 
 @media (max-width: 900px) {
-    .ProfileHeader {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 20px;
-    }
+  .ProfileHeader {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
 
-    .StatsGrid,
-    .InfoSection {
-        grid-template-columns: 1fr;
-    }
+  .StatsGrid,
+  .InfoSection {
+    grid-template-columns: 1fr;
+  }
 
-    .Avatar {
-        width: 80px;
-        height: 80px;
-        font-size: 30px;
-    }
+  .Avatar {
+    width: 80px;
+    height: 80px;
+    font-size: 30px;
+  }
 
-    .ProfileInfo h1 {
-        font-size: 24px;
-    }
+  .ProfileInfo h1 {
+    font-size: 24px;
+  }
 
-    .InfoRow {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 6px;
+  .InfoRow {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
 
-        p {
-            max-width: 100%;
-            text-align: left;
-        }
+    p {
+      max-width: 100%;
+      text-align: left;
     }
+  }
 }
 
 
@@ -261,7 +261,9 @@
     align-items: center;
     gap: 8px;
 
-    i { color: #3b82f6; }
+    i {
+      color: #3b82f6;
+    }
   }
 
   p {
@@ -406,14 +408,14 @@
 /* --- SHABLON YARATISH MODAL STILLARI --- */
 .TemplateModalContent {
   padding: 10px;
-  
+
   h2 {
     font-size: 1.5rem;
     color: #0e1b33;
     margin-bottom: 4px;
   }
-  
-  > p {
+
+  >p {
     color: #64748b;
     font-size: 0.9rem;
     margin-bottom: 20px;
@@ -422,7 +424,7 @@
 
 .FormGroup {
   margin-bottom: 16px;
-  
+
   label {
     display: block;
     font-size: 0.9rem;
@@ -430,7 +432,7 @@
     color: #334155;
     margin-bottom: 6px;
   }
-  
+
   input {
     width: 100%;
     padding: 10px 14px;
@@ -439,7 +441,7 @@
     font-size: 0.95rem;
     outline: none;
     transition: 0.2s;
-    
+
     &:focus {
       border-color: #3b82f6;
       box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
@@ -458,7 +460,7 @@
   justify-content: space-between;
   align-items: center;
   margin-bottom: 16px;
-  
+
   h3 {
     font-size: 1.1rem;
     color: #0e1b33;
@@ -476,7 +478,7 @@
   font-weight: 600;
   cursor: pointer;
   transition: 0.2s;
-  
+
   &:hover {
     background: #e2e8f0;
   }
@@ -559,7 +561,7 @@
   cursor: pointer;
   margin-top: 8px;
   transition: 0.2s;
-  
+
   &:hover {
     border-color: #3b82f6;
     color: #3b82f6;
@@ -584,7 +586,7 @@
   color: #475569;
   font-weight: 500;
   cursor: pointer;
-  
+
   &:hover {
     background: #f1f5f9;
   }
@@ -598,11 +600,11 @@
   color: #fff;
   font-weight: 500;
   cursor: pointer;
-  
+
   &:hover {
     background: #1e2f4f;
   }
-  
+
   &:disabled {
     opacity: 0.7;
     cursor: not-allowed;
@@ -620,8 +622,222 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  
+
   &:hover {
     background: #fca5a5;
+  }
+}
+
+
+.SecuritySection {
+  margin-top: 8px;
+}
+
+.SecurityCard {
+  background: #fff;
+  border-radius: 20px;
+  padding: 22px 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .05);
+  border: 1px solid #e2e8f0;
+  flex-wrap: wrap;
+
+  h3 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 6px;
+    color: #0e1b33;
+    font-size: 18px;
+    font-weight: 700;
+
+    i {
+      color: #16264a;
+      font-size: 20px;
+    }
+  }
+
+  p {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+  }
+}
+
+.SecurityInfo {
+  display: flex;
+  flex-direction: column;
+}
+
+.PasswordBtn {
+  border: none;
+  cursor: pointer;
+  background: #0e1b33;
+  color: #fff;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  transition: .2s;
+
+  i {
+    font-size: 16px;
+  }
+
+  &:hover {
+    background: #1e2f4f;
+    transform: translateY(-2px);
+  }
+}
+
+.PasswordModalContent {
+  padding: 28px 28px 24px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.PasswordModalHead {
+  margin-bottom: 22px;
+  padding-right: 30px;
+
+  h2 {
+    margin: 0 0 8px;
+    font-size: 1.4rem;
+    font-weight: 700;
+    color: #0e1b33;
+  }
+
+  p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #64748b;
+    line-height: 1.5;
+  }
+}
+
+.PasswordForm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.PasswordField {
+  display: flex;
+  flex-direction: column;
+
+  label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #334155;
+    margin-bottom: 8px;
+  }
+
+  input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    color: #0e1b33;
+    background: #fff;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+
+    &::placeholder {
+      color: #94a3b8;
+    }
+
+    &:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.12);
+    }
+
+    &:disabled {
+      background: #f8fafc;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.PasswordError {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  color: #dc2626;
+  font-size: 0.9rem;
+}
+
+.PasswordSuccess {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 14px;
+  background: #dcfce7;
+  border: 1px solid #bbf7d0;
+  border-radius: 10px;
+  color: #166534;
+  font-size: 0.9rem;
+}
+
+.PasswordActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 8px;
+  padding-top: 18px;
+  border-top: 1px solid #e2e8f0;
+}
+
+.PasswordCancelBtn {
+  padding: 11px 20px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #475569;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover {
+    background: #f1f5f9;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+}
+
+.PasswordSaveBtn {
+  padding: 11px 22px;
+  border-radius: 10px;
+  border: none;
+  background: #0e1b33;
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
+
+  &:hover {
+    background: #1e2f4f;
+  }
+
+  &:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
   }
 }
