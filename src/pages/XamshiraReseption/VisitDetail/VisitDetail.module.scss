@@ -15,7 +15,7 @@
     gap: 6px;
     padding: 8px 12px;
     width: fit-content;
-    
+
     .NotActive {
         color: #9ba5b3;
 
@@ -27,10 +27,6 @@
     span {
         font-weight: 500;
     }
-
-
-    // &:hover { color: #17643c; }
-
 }
 
 .HeaderCard {
@@ -60,6 +56,7 @@
     &.waiting { background-color: #f0f0f0; color: #888; }
     &.in_progress { background-color: #fff1e9; color: #e0571f; }
     &.done { background-color: #e9f7ef; color: #17643c; }
+    &.cancelled { background-color: #fdecea; color: #c62828; }
 }
 
 .Block {
@@ -108,6 +105,11 @@
         border-color: #d5e9db;
         transform: translateY(-2px);
     }
+}
+
+.ArchivedCard {
+    opacity: 0.75;
+    background-color: #fafafa;
 }
 
 .DocProf {
@@ -167,7 +169,6 @@
     font-size: 11px;
     font-weight: 600;
     color: #4d7ab2;
-    // padding: 3px 8px;
     border-radius: 20px;
     margin-bottom: 10px;
 }
@@ -187,6 +188,56 @@
         i {
             font-size: 11px;
         }
+    }
+}
+
+/* ============================================
+   ARXIV — YANGI
+   ============================================ */
+
+.ArchiveBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 20px;
+    background: #fff;
+    color: #374151;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+
+    &:hover:not(:disabled) {
+        background: #f3f4f6;
+        border-color: #9ca3af;
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+
+    i {
+        font-size: 14px;
+    }
+}
+
+.ArchiveBanner {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    background: #fef3c7;
+    border: 1px solid #fcd34d;
+    border-radius: 12px;
+    color: #92400e;
+    font-size: 14px;
+    font-weight: 500;
+
+    i {
+        font-size: 18px;
     }
 }
 

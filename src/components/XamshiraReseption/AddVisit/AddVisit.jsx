@@ -11,6 +11,7 @@ const AddVisit = ({ patientId, patientName, patientInfo = [], onSuccess }) => {
         complaint: '',
         status: 'WAITING',
         notes: '',
+        external_doctor: '',       // ← YANGI
     });
     const [errors, setErrors] = useState({});
     const [saving, setSaving] = useState(false);
@@ -36,19 +37,26 @@ const AddVisit = ({ patientId, patientName, patientInfo = [], onSuccess }) => {
         try {
             const token = localStorage.getItem('hospital_access');
 
+            const payload = {
+                patient: patientId,
+                doctors: formData.doctors,
+                complaint: formData.complaint,
+                status: formData.status,
+                notes: formData.notes,
+            };
+
+            // ← YANGI: tashqi doktor tanlangan bo'lsa
+            if (formData.external_doctor) {
+                payload.external_doctor = Number(formData.external_doctor);
+            }
+
             const res = await fetch(`${api}/medicalVisit/`, {
                 method: 'POST',
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({
-                    patient: patientId,
-                    doctors: formData.doctors,
-                    complaint: formData.complaint,
-                    status: formData.status,
-                    notes: formData.notes,
-                }),
+                body: JSON.stringify(payload),
             });
 
             const data = await res.json();
@@ -100,7 +108,6 @@ const AddVisit = ({ patientId, patientName, patientInfo = [], onSuccess }) => {
                     </div>
                 </div>
 
-                {/* CHOP ETISH UCHUN ALOHIDA SHABLON — ekranda ko'rinmaydi, faqat print paytida chiqadi */}
                 {createPortal(
                     <div className="print-root">
                         <PrintReceipt

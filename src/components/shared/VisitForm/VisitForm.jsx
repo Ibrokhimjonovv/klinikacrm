@@ -1,9 +1,15 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import s from './VisitForm.module.scss';
 import Loading from '../../Loading/Loading';
 import DoctorPicker from '../DoctorPicker/DoctorPicker';
 import StatusPicker from '../StatusPicker/StatusPicker';
 import { IMaskInput } from 'react-imask';
+import { api } from '../../../App';
+
+const authHeaders = (token) => ({
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json',
+});
 
 const VisitForm = ({
     value,
@@ -16,6 +22,31 @@ const VisitForm = ({
     submitIcon = 'bi-check-lg',
     title,
 }) => {
+    // ← YANGI: tashqi doktorlar (referral)
+    const [externalDoctors, setExternalDoctors] = useState([]);
+    const [externalDoctorsLoading, setExternalDoctorsLoading] = useState(false);
+
+    useEffect(() => {
+        const loadExternalDoctors = async () => {
+            try {
+                setExternalDoctorsLoading(true);
+                const token = localStorage.getItem('hospital_access');
+                const res = await fetch(`${api}/external-doctors/?active=true`, {
+                    headers: authHeaders(token),
+                });
+                if (res.ok) {
+                    const data = await res.json();
+                    setExternalDoctors(Array.isArray(data) ? data : data.results || []);
+                }
+            } catch (err) {
+                console.error("Tashqi doktorlarni olishda xatolik:", err);
+            } finally {
+                setExternalDoctorsLoading(false);
+            }
+        };
+        loadExternalDoctors();
+    }, []);
+
     const handleField = (name, val) => {
         onChange({ ...value, [name]: val });
     };
@@ -49,7 +80,6 @@ const VisitForm = ({
             <div className={s.Row}>
                 <div className={s.Input}>
                     <p>Holati</p>
-
                     <StatusPicker
                         value={value.status}
                         onChange={(status) => handleField('status', status)}
@@ -67,6 +97,37 @@ const VisitForm = ({
                     onChange={(e) => handleField('notes', e.target.value)}
                     disabled={loading}
                 />
+            </div>
+
+            {/* ← YANGI: Tashqi doktor (referal) */}
+            <div className={s.ReferralRow}>
+                <label htmlFor="external-doctor">
+                    <i className="bi bi-person-badge"></i>{' '}
+                    Tashqi doktor orqali kelganmi?
+                    <span className={s.OptionalLabel}>(ixtiyoriy)</span>
+                </label>
+                <select
+                    id="external-doctor"
+                    value={value.external_doctor || ''}
+                    onChange={(e) => handleField('external_doctor', e.target.value)}
+                    className={s.ReferralSelect}
+                    disabled={loading || externalDoctorsLoading}
+                >
+                    <option value="">
+                        {externalDoctorsLoading ? 'Yuklanmoqda...' : '— Tanlanmagan —'}
+                    </option>
+                    {externalDoctors.map((d) => (
+                        <option key={d.id} value={d.id}>
+                            {d.full_name}
+                            {d.workplace ? ` (${d.workplace})` : ''} — {d.bonus_percent}%
+                        </option>
+                    ))}
+                </select>
+                {externalDoctors.length === 0 && !externalDoctorsLoading && (
+                    <p className={s.ReferralEmpty}>
+                        Tashqi doktorlar ro'yxati bo'sh. Avval "Tashqi doktorlar" sahifasida qo'shing.
+                    </p>
+                )}
             </div>
 
             {serverError && (

@@ -17,7 +17,6 @@ const formatSum = (n) =>
 
 const dayItems = (day) => {
   const items = [];
-
   (day.services || []).forEach((sv) =>
     items.push({
       key: `s-${sv.id}`,
@@ -25,20 +24,17 @@ const dayItems = (day) => {
       name: sv.name,
       meta: null,
       price: Number(sv.price) || 0,
-    }),
+    })
   );
-
   (day.medicines || []).forEach((m) =>
     items.push({
       key: `m-${m.id}`,
       icon: "bi-capsule",
       name: m.name,
-      meta:
-        m.quantity > 1 ? `${m.quantity} × ${formatSum(m.unit_price)}` : null,
+      meta: m.quantity > 1 ? `${m.quantity} × ${formatSum(m.unit_price)}` : null,
       price: Number(m.total_price) || 0,
-    }),
+    })
   );
-
   if (Number(day.room_price) > 0) {
     items.push({
       key: "room",
@@ -48,7 +44,6 @@ const dayItems = (day) => {
       price: Number(day.room_price),
     });
   }
-
   return items;
 };
 
@@ -139,6 +134,14 @@ const CashierTreatmentPayment = () => {
     setExtraNote("");
   };
 
+  // Item type: "treatment_plan" | "room_assignment"
+  const getItemType = (p) => p?.type || (p?.assignment_id ? "room_assignment" : "treatment_plan");
+  const getItemId = (p) => {
+    if (!p) return null;
+    if (getItemType(p) === "room_assignment") return p.assignment_id ?? p.id;
+    return p.plan_id ?? p.id;
+  };
+
   const fetchList = async (path) => {
     const res = await fetch(`${api}${path}`, {
       headers: authHeaders(getToken()),
@@ -146,7 +149,12 @@ const CashierTreatmentPayment = () => {
     if (!res.ok) throw new Error(`HTTP error! status: ${res.status}`);
     const data = await res.json();
     const list = Array.isArray(data) ? data : data.results || [];
-    return list.map((p) => ({ ...p, plan_id: p.plan_id ?? p.id }));
+    return list.map((p) => ({
+      ...p,
+      type: p.type || (p.assignment_id ? "room_assignment" : "treatment_plan"),
+      plan_id: p.plan_id ?? p.id,
+      assignment_id: p.assignment_id ?? null,
+    }));
   };
 
   const fetchPlans = async (silent = false) => {
@@ -185,14 +193,19 @@ const CashierTreatmentPayment = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
-  const fetchPlanDetail = async (planId) => {
+  const fetchPlanDetail = async (item) => {
     try {
       setDetailLoading(true);
       const headers = authHeaders(getToken());
+      const id = getItemId(item);
+      const isRoom = getItemType(item) === "room_assignment";
+      const typeQuery = isRoom ? "?type=room_assignment" : "";
+
       const [daysRes, statusRes] = await Promise.all([
-        fetch(`${api}/treatment-plans/${planId}/payment-days/`, { headers }),
-        fetch(`${api}/treatment-plans/${planId}/payment-status/`, { headers }),
+        fetch(`${api}/treatment-plans/${id}/payment-days/${typeQuery}`, { headers }),
+        fetch(`${api}/treatment-plans/${id}/payment-status/${typeQuery}`, { headers }),
       ]);
+
       if (!daysRes.ok) throw new Error(`HTTP error! status: ${daysRes.status}`);
 
       const daysData = await daysRes.json();
@@ -222,7 +235,7 @@ const CashierTreatmentPayment = () => {
     setFormError("");
     setFormSuccess("");
     resetExtra();
-    fetchPlanDetail(plan.plan_id);
+    fetchPlanDetail(plan);
   };
 
   const closePlan = () => {
@@ -232,24 +245,24 @@ const CashierTreatmentPayment = () => {
 
   const handlePrint = async (plan) => {
     try {
-      setPrintingId(plan.plan_id);
+      setPrintingId(getItemId(plan));
       const headers = authHeaders(getToken());
+      const id = getItemId(plan);
+      const isRoom = getItemType(plan) === "room_assignment";
+      const typeQuery = isRoom ? "?type=room_assignment" : "";
+
       const [daysRes, statusRes] = await Promise.all([
-        fetch(`${api}/treatment-plans/${plan.plan_id}/payment-days/`, {
-          headers,
-        }),
-        fetch(`${api}/treatment-plans/${plan.plan_id}/payment-status/`, {
-          headers,
-        }),
+        fetch(`${api}/treatment-plans/${id}/payment-days/${typeQuery}`, { headers }),
+        fetch(`${api}/treatment-plans/${id}/payment-status/${typeQuery}`, { headers }),
       ]);
+
       const daysData = daysRes.ok ? await daysRes.json() : null;
       const statusData = statusRes.ok ? await statusRes.json() : null;
 
       const p = plan.patient || {};
       printPlanReceipt({
-        id: plan.plan_id,
-        name:
-          [p.first_name, p.last_name].filter(Boolean).join(" ") || fullName(p),
+        id,
+        name: [p.first_name, p.last_name].filter(Boolean).join(" ") || fullName(p),
         birthDate: p.birth_date || p.date_of_birth || p.birthday || "",
         careType: CARE_TYPE[plan.care_type] || plan.care_type,
         diagnosis: plan.diagnosis,
@@ -257,11 +270,7 @@ const CashierTreatmentPayment = () => {
         paid: daysData?.paid ?? plan.paid,
         remaining: daysData?.remaining ?? plan.remaining,
         payments: statusData?.payments || [],
-        queueNumber:
-          statusData?.queue_number ??
-          plan.queue_number ??
-          daysData?.queue_number ??
-          null,
+        queueNumber: statusData?.queue_number ?? plan.queue_number ?? daysData?.queue_number ?? null,
       });
     } catch (err) {
       console.error("Chek chiqarishda xatolik:", err);
@@ -270,22 +279,23 @@ const CashierTreatmentPayment = () => {
     }
   };
 
-  const daysList = useMemo(
-    () => (detail?.days || []).map(normalizeDay),
-    [detail],
-  );
+  const daysList = useMemo(() => (detail?.days || []).map(normalizeDay), [detail]);
 
   const unpaidDays = useMemo(
     () => daysList.filter((d) => Number(d.remaining) > 0),
-    [daysList],
+    [daysList]
   );
+
+  const isRoomSelected = selectedPlan && getItemType(selectedPlan) === "room_assignment";
 
   const isFullyPaid =
     !!detail &&
-    daysList.length > 0 &&
-    unpaidDays.length === 0 &&
-    Number(detail.remaining ?? 0) <= 0 &&
-    Number(detail.total ?? 0) > 0;
+    (isRoomSelected
+      ? Number(detail.remaining ?? 0) <= 0 && Number(detail.total ?? 0) > 0
+      : daysList.length > 0 &&
+        unpaidDays.length === 0 &&
+        Number(detail.remaining ?? 0) <= 0 &&
+        Number(detail.total ?? 0) > 0);
 
   const toggleDay = (day) => {
     setFormError("");
@@ -308,15 +318,12 @@ const CashierTreatmentPayment = () => {
   };
 
   const allPicked =
-    unpaidDays.length > 0 &&
-    unpaidDays.every((d) => picked[d.day_id] !== undefined);
-
+    unpaidDays.length > 0 && unpaidDays.every((d) => picked[d.day_id] !== undefined);
   const somePicked = Object.keys(picked).length > 0;
 
   const toggleAll = () => {
-    if (allPicked) {
-      setPicked({});
-    } else {
+    if (allPicked) setPicked({});
+    else {
       const next = {};
       unpaidDays.forEach((d) => {
         next[d.day_id] = String(Number(d.remaining));
@@ -325,23 +332,45 @@ const CashierTreatmentPayment = () => {
     }
   };
 
-  const daysTotal = Object.values(picked).reduce(
-    (sum, v) => sum + (Number(v) || 0),
-    0,
-  );
-
+  const daysTotal = Object.values(picked).reduce((sum, v) => sum + (Number(v) || 0), 0);
   const extraValue = showExtra ? Number(extraAmount) || 0 : 0;
-
-  const totalToPay = daysTotal + extraValue;
+  const totalToPay = isRoomSelected ? Number(detail?.remaining || 0) : daysTotal + extraValue;
 
   const handlePay = async () => {
     if (!selectedPlan) return;
+    setFormError("");
+    setFormSuccess("");
 
+    // YOTOQ TO'LOVI
+    if (isRoomSelected) {
+      try {
+        setPaying(true);
+        const res = await fetch(`${api}/room-assignments/${getItemId(selectedPlan)}/pay/`, {
+          method: "POST",
+          headers: authHeaders(getToken()),
+          body: JSON.stringify({
+            amount: detail?.remaining ?? selectedPlan.remaining,
+            payment_method: method,
+            comment: comment.trim(),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || `HTTP error! status: ${res.status}`);
+
+        setFormSuccess(`To'lov qabul qilindi: ${formatSum(data.amount ?? totalToPay)}`);
+        await Promise.all([fetchPlanDetail(selectedPlan), fetchPlans(true)]);
+      } catch (err) {
+        console.error("To'lovda xatolik:", err);
+        setFormError(err.message || "To'lovni qabul qilib bo'lmadi");
+      } finally {
+        setPaying(false);
+      }
+      return;
+    }
+
+    // DAVOLASH REJASI TO'LOVI
     const allocations = Object.entries(picked)
-      .map(([dayId, amount]) => ({
-        day: Number(dayId),
-        amount: Number(amount),
-      }))
+      .map(([dayId, amount]) => ({ day: Number(dayId), amount: Number(amount) }))
       .filter((a) => a.amount > 0);
 
     if (allocations.length === 0) {
@@ -350,7 +379,6 @@ const CashierTreatmentPayment = () => {
     }
 
     const note = showExtra ? extraNote.trim() : "";
-
     const payload = {
       allocations,
       payment_method: method,
@@ -363,33 +391,20 @@ const CashierTreatmentPayment = () => {
 
     try {
       setPaying(true);
-      setFormError("");
-      setFormSuccess("");
-
-      const res = await fetch(
-        `${api}/treatment-plans/${selectedPlan.plan_id}/pay/`,
-        {
-          method: "POST",
-          headers: authHeaders(getToken()),
-          body: JSON.stringify(payload),
-        },
-      );
-
+      const res = await fetch(`${api}/treatment-plans/${getItemId(selectedPlan)}/pay/`, {
+        method: "POST",
+        headers: authHeaders(getToken()),
+        body: JSON.stringify(payload),
+      });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok)
-        throw new Error(data.error || `HTTP error! status: ${res.status}`);
+      if (!res.ok) throw new Error(data.error || data.detail || `HTTP error! status: ${res.status}`);
 
-      setFormSuccess(
-        `${formatSum(data.amount ?? totalToPay)} to'lov qabul qilindi`,
-      );
+      setFormSuccess(`${formatSum(data.amount ?? totalToPay)} to'lov qabul qilindi`);
       setPicked({});
       setComment("");
       resetExtra();
 
-      await Promise.all([
-        fetchPlanDetail(selectedPlan.plan_id),
-        fetchPlans(true),
-      ]);
+      await Promise.all([fetchPlanDetail(selectedPlan), fetchPlans(true)]);
     } catch (err) {
       console.error("To'lovda xatolik:", err);
       setFormError(err.message || "To'lovni qabul qilib bo'lmadi");
@@ -400,28 +415,36 @@ const CashierTreatmentPayment = () => {
 
   const handleCancel = async () => {
     if (!selectedPlan) return;
-    if (!window.confirm("Davolash rejasini bekor qilishni xohlaysizmi?"))
-      return;
+    if (!window.confirm("Bekor qilishni xohlaysizmi?")) return;
 
     try {
       setCancelling(true);
       setFormError("");
       setFormSuccess("");
 
-      const res = await fetch(
-        `${api}/treatment-plans/${selectedPlan.plan_id}/pay/`,
-        {
-          method: "POST",
+      if (isRoomSelected) {
+        // Yotoq biriktirishni bekor qilish
+        const res = await fetch(`${api}/room-assignments/${getItemId(selectedPlan)}/`, {
+          method: "PATCH",
           headers: authHeaders(getToken()),
           body: JSON.stringify({ status: "CANCELLED" }),
-        },
-      );
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        throw new Error(
-          data.detail || data.error || `HTTP error! status: ${res.status}`,
-        );
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.detail || data.error || "Bekor qilib bo'lmadi");
+
+        closePlan();
+        await fetchPlans(true);
+        return;
       }
+
+      // Davolash rejasini bekor qilish
+      const res = await fetch(`${api}/treatment-plans/${getItemId(selectedPlan)}/pay/`, {
+        method: "POST",
+        headers: authHeaders(getToken()),
+        body: JSON.stringify({ status: "CANCELLED" }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || data.error || `HTTP error! status: ${res.status}`);
 
       closePlan();
       await fetchPlans(true);
@@ -436,36 +459,20 @@ const CashierTreatmentPayment = () => {
   const source = tab === "unpaid" ? plans : paidPlans || [];
 
   const filtered = source.filter((p) => {
-    const matchName = fullName(p.patient)
-      .toLowerCase()
-      .includes(search.toLowerCase());
-    const matchStatus =
-      tab === "paid" || statusFilter === "ALL" || p.status === statusFilter;
+    const matchName = fullName(p.patient).toLowerCase().includes(search.toLowerCase());
+    const matchStatus = tab === "paid" || statusFilter === "ALL" || p.status === statusFilter;
     return matchName && matchStatus;
   });
 
-  const totalDebt = plans.reduce(
-    (sum, p) => sum + (Number(p.remaining) || 0),
-    0,
-  );
+  const totalDebt = plans.reduce((sum, p) => sum + (Number(p.remaining) || 0), 0);
   const totalPaid = plans.reduce((sum, p) => sum + (Number(p.paid) || 0), 0);
 
-  const paidSum = (paidPlans || []).reduce(
-    (sum, p) => sum + (Number(p.paid) || 0),
-    0,
-  );
-  const paidTotalSum = (paidPlans || []).reduce(
-    (sum, p) => sum + (Number(p.total) || 0),
-    0,
-  );
+  const paidSum = (paidPlans || []).reduce((sum, p) => sum + (Number(p.paid) || 0), 0);
+  const paidTotalSum = (paidPlans || []).reduce((sum, p) => sum + (Number(p.total) || 0), 0);
 
   const renderStatusBadge = (st) => {
     const info = payStatusInfo(st);
-    return (
-      <span className={`${s.StatusBadge} ${s[info.className]}`}>
-        {info.label}
-      </span>
-    );
+    return <span className={`${s.StatusBadge} ${s[info.className]}`}>{info.label}</span>;
   };
 
   const isPaidTab = tab === "paid";
@@ -495,21 +502,15 @@ const CashierTreatmentPayment = () => {
           <p>
             {isPaidTab
               ? "To'lovi yakunlangan davolash rejalari"
-              : "To'lov kutayotgan davolash rejalari"}
+              : "To'lov kutayotgan davolash rejalari va yotoq to'lovlari"}
           </p>
         </div>
 
         <div className={s.ViewSwitch}>
-          <button
-            className={view === "table" ? s.Active : ""}
-            onClick={() => setView("table")}
-          >
+          <button className={view === "table" ? s.Active : ""} onClick={() => setView("table")}>
             <i className="bi bi-list-ul"></i>
           </button>
-          <button
-            className={view === "card" ? s.Active : ""}
-            onClick={() => setView("card")}
-          >
+          <button className={view === "card" ? s.Active : ""} onClick={() => setView("card")}>
             <i className="bi bi-grid-3x3-gap-fill"></i>
           </button>
         </div>
@@ -589,16 +590,10 @@ const CashierTreatmentPayment = () => {
         </div>
 
         <div className={s.FilterTabs}>
-          <button
-            className={tab === "unpaid" ? s.FilterActive : ""}
-            onClick={() => setTab("unpaid")}
-          >
+          <button className={tab === "unpaid" ? s.FilterActive : ""} onClick={() => setTab("unpaid")}>
             To'lanmagan
           </button>
-          <button
-            className={tab === "paid" ? s.FilterActive : ""}
-            onClick={() => setTab("paid")}
-          >
+          <button className={tab === "paid" ? s.FilterActive : ""} onClick={() => setTab("paid")}>
             To'langan
           </button>
         </div>
@@ -625,16 +620,13 @@ const CashierTreatmentPayment = () => {
       {paidBusy && <p className={s.Muted}>Yuklanmoqda...</p>}
       {isPaidTab && !paidLoading && paidError && (
         <p className={s.FormError}>
-          <i className="bi bi-exclamation-circle-fill"></i>
-          To'langan rejalarni yuklashda xatolik: {paidError}
+          <i className="bi bi-exclamation-circle-fill"></i> To'langan rejalarni yuklashda xatolik: {paidError}
         </p>
       )}
 
       {!paidBusy && !(isPaidTab && paidError) && filtered.length === 0 && (
         <p className={s.Empty}>
-          {isPaidTab
-            ? "To'langan reja topilmadi"
-            : "To'lov kutayotgan reja topilmadi"}
+          {isPaidTab ? "To'langan reja topilmadi" : "To'lov kutayotgan reja topilmadi"}
         </p>
       )}
 
@@ -653,52 +645,47 @@ const CashierTreatmentPayment = () => {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((p) => (
-                <tr key={p.plan_id} onClick={() => openPlan(p)}>
-                  <td>
-                    <div className={s.NameCell}>
-                      <div className={s.Avatar}>
-                        {p.patient?.first_name?.[0] || "?"}
+              {filtered.map((p) => {
+                const key = `${getItemType(p)}-${getItemId(p)}`;
+                return (
+                  <tr key={key} onClick={() => openPlan(p)}>
+                    <td>
+                      <div className={s.NameCell}>
+                        <div className={s.Avatar}>{p.patient?.first_name?.[0] || "?"}</div>
+                        <div>
+                          <span>
+                            {p.patient?.first_name} {p.patient?.last_name}
+                          </span>
+                          {p.diagnosis && <p className={s.NameCellSub}>{p.diagnosis}</p>}
+                        </div>
                       </div>
-                      <div>
-                        <span>
-                          {p.patient?.first_name} {p.patient?.last_name}
-                        </span>
-                        {p.diagnosis && (
-                          <p className={s.NameCellSub}>{p.diagnosis}</p>
-                        )}
-                      </div>
-                    </div>
-                  </td>
-                  <td>{CARE_TYPE[p.care_type] || p.care_type}</td>
-                  <td>{formatSum(p.total)}</td>
-                  <td>{formatSum(p.paid)}</td>
-                  <td className={Number(p.remaining) > 0 ? s.DebtCell : ""}>
-                    {formatSum(p.remaining)}
-                  </td>
-                  <td>{renderStatusBadge(isPaidTab ? "PAID" : p.status)}</td>
-                  <td className={s.ArrowCell}>
-                    {isPaidTab ? (
-                      <button
-                        type="button"
-                        title="Chekni chop etish"
-                        className={s.LinkBtn}
-                        disabled={printingId === p.plan_id}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handlePrint(p);
-                        }}
-                      >
-                        <i
-                          className={`bi ${printingId === p.plan_id ? "bi-hourglass-split" : "bi-printer"}`}
-                        ></i>
-                      </button>
-                    ) : (
-                      <i className="bi bi-chevron-right"></i>
-                    )}
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td>{CARE_TYPE[p.care_type] || p.care_type}</td>
+                    <td>{formatSum(p.total)}</td>
+                    <td>{formatSum(p.paid)}</td>
+                    <td className={Number(p.remaining) > 0 ? s.DebtCell : ""}>{formatSum(p.remaining)}</td>
+                    <td>{renderStatusBadge(isPaidTab ? "PAID" : p.status)}</td>
+                    <td className={s.ArrowCell}>
+                      {isPaidTab ? (
+                        <button
+                          type="button"
+                          title="Chekni chop etish"
+                          className={s.LinkBtn}
+                          disabled={printingId === getItemId(p)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handlePrint(p);
+                          }}
+                        >
+                          <i className={`bi ${printingId === getItemId(p) ? "bi-hourglass-split" : "bi-printer"}`}></i>
+                        </button>
+                      ) : (
+                        <i className="bi bi-chevron-right"></i>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -707,37 +694,25 @@ const CashierTreatmentPayment = () => {
       {!paidBusy && view === "card" && filtered.length > 0 && (
         <div className={s.CardsGrid}>
           {filtered.map((p) => {
+            const key = `${getItemType(p)}-${getItemId(p)}`;
             const total = Number(p.total) || 0;
-            const percent = total
-              ? Math.round(((Number(p.paid) || 0) / total) * 100)
-              : 0;
+            const percent = total ? Math.round(((Number(p.paid) || 0) / total) * 100) : 0;
 
             return (
-              <div
-                key={p.plan_id}
-                className={s.PatientCard}
-                onClick={() => openPlan(p)}
-              >
+              <div key={key} className={s.PatientCard} onClick={() => openPlan(p)}>
                 <div className={s.CardTop}>
-                  <div className={s.Avatar}>
-                    {p.patient?.first_name?.[0] || "?"}
-                  </div>
+                  <div className={s.Avatar}>{p.patient?.first_name?.[0] || "?"}</div>
                   {renderStatusBadge(isPaidTab ? "PAID" : p.status)}
                 </div>
                 <h3>
                   {p.patient?.first_name} {p.patient?.last_name}
                 </h3>
-                <p className={s.CardAge}>
-                  {CARE_TYPE[p.care_type] || p.care_type}
-                </p>
+                <p className={s.CardAge}>{CARE_TYPE[p.care_type] || p.care_type}</p>
                 {p.diagnosis && <p className={s.NameCellSub}>{p.diagnosis}</p>}
 
                 <div className={s.CardProgressRow}>
                   <div className={s.ProgressTrack}>
-                    <div
-                      className={s.ProgressFill}
-                      style={{ width: `${percent}%` }}
-                    />
+                    <div className={s.ProgressFill} style={{ width: `${percent}%` }} />
                   </div>
                   <span>{percent}%</span>
                 </div>
@@ -748,24 +723,21 @@ const CashierTreatmentPayment = () => {
                   </span>
                   {isPaidTab ? (
                     <span>
-                      <i className="bi bi-check2-circle"></i> To'langan:{" "}
-                      {formatSum(p.paid)}
+                      <i className="bi bi-check2-circle"></i> To'langan: {formatSum(p.paid)}
                     </span>
                   ) : (
                     <span className={s.DebtText}>
-                      <i className="bi bi-exclamation-circle"></i> Qoldiq:{" "}
-                      {formatSum(p.remaining)}
+                      <i className="bi bi-exclamation-circle"></i> Qoldiq: {formatSum(p.remaining)}
                     </span>
                   )}
                   <span>
-                    <i className="bi bi-telephone"></i>{" "}
-                    {p.patient?.contact_number || "—"}
+                    <i className="bi bi-telephone"></i> {p.patient?.contact_number || "—"}
                   </span>
                   {isPaidTab && (
                     <button
                       type="button"
                       className={s.LinkBtn}
-                      disabled={printingId === p.plan_id}
+                      disabled={printingId === getItemId(p)}
                       onClick={(e) => {
                         e.stopPropagation();
                         handlePrint(p);
@@ -785,22 +757,18 @@ const CashierTreatmentPayment = () => {
         {selectedPlan && (
           <>
             <div className={s.DrawerHead}>
-              <div className={s.DrawerAvatar}>
-                {selectedPlan.patient?.first_name?.[0] || "?"}
-              </div>
+              <div className={s.DrawerAvatar}>{selectedPlan.patient?.first_name?.[0] || "?"}</div>
               <div>
                 <h2>{fullName(selectedPlan.patient)}</h2>
                 <p>
-                  {CARE_TYPE[selectedPlan.care_type] || selectedPlan.care_type}
+                  {isRoomSelected ? "Yotoq to'lovi" : CARE_TYPE[selectedPlan.care_type] || selectedPlan.care_type}
                   {selectedPlan.diagnosis ? ` · ${selectedPlan.diagnosis}` : ""}
                 </p>
               </div>
             </div>
 
             <div className={s.DrawerBody}>
-              {detailLoading && !detail && (
-                <p className={s.Muted}>Yuklanmoqda...</p>
-              )}
+              {detailLoading && !detail && <p className={s.Muted}>Yuklanmoqda...</p>}
 
               {detail && (
                 <>
@@ -819,138 +787,149 @@ const CashierTreatmentPayment = () => {
                     </div>
                   </div>
 
-                  {detail.room_price_per_day != null &&
-                    Number(detail.room_price_per_day) > 0 && (
-                      <p className={s.RoomInfo}>
-                        <i className="bi bi-door-open"></i>
-                        Xona narxi: {formatSum(detail.room_price_per_day)} / kun
+                  {isRoomSelected ? (
+                    <div style={{ padding: '14px', background: '#f8fafc', borderRadius: '10px', marginBottom: '16px' }}>
+                      <p style={{ margin: 0, fontWeight: 600 }}>
+                        <i className="bi bi-door-open"></i>{" "}
+                        {detail.room_info?.room?.number || selectedPlan.room_info?.room?.number}-xona,{" "}
+                        {detail.room_info?.bed || selectedPlan.room_info?.bed}
                       </p>
-                    )}
-
-                  <div className={s.SectionHead}>
-                    <p className={s.DrawerSectionTitle}>To'lanadigan kunlar</p>
-                    {unpaidDays.length > 0 && (
-                      <label className={s.SelectAll}>
-                        <input
-                          type="checkbox"
-                          checked={allPicked}
-                          ref={(el) => {
-                            if (el) el.indeterminate = somePicked && !allPicked;
-                          }}
-                          onChange={toggleAll}
-                        />
-                        <span>Barchasini tanlash</span>
-                      </label>
-                    )}
-                  </div>
-
-                  {unpaidDays.length === 0 ? (
-                    isFullyPaid ? (
-                      <div className={s.AllPaidBox}>
-                        <i className="bi bi-check-circle-fill"></i>
-                        <p>Barcha kunlar to'langan</p>
-                      </div>
-                    ) : (
-                      <p className={s.Muted}>To'lanadigan kunlar topilmadi</p>
-                    )
-                  ) : (
-                    <div className={s.DayPayList}>
-                      {unpaidDays.map((day) => {
-                        const isPicked = picked[day.day_id] !== undefined;
-                        return (
-                          <div
-                            key={day.day_id}
-                            className={`${s.DayPayItem} ${isPicked ? s.DayPayItemPicked : ""}`}
-                          >
-                            <label className={s.DayPayTop}>
-                              <input
-                                type="checkbox"
-                                checked={isPicked}
-                                onChange={() => toggleDay(day)}
-                              />
-                              <span className={s.DayPayName}>
-                                {day.day_number}-kun
-                                {day.date && <small> · {day.date}</small>}
-                              </span>
-                              <span className={s.DayPayRemain}>
-                                Qoldiq: {formatSum(day.remaining)}
-                              </span>
-                            </label>
-
-                            {dayItems(day).length > 0 && (
-                              <ul className={s.DayItems}>
-                                {dayItems(day).map((it) => (
-                                  <li key={it.key}>
-                                    <i className={`bi ${it.icon}`}></i>
-                                    <span className={s.DayItemName}>
-                                      {it.name}
-                                      {it.meta && <em>{it.meta}</em>}
-                                    </span>
-                                    <b>{formatSum(it.price)}</b>
-                                  </li>
-                                ))}
-                              </ul>
-                            )}
-
-                            {isPicked && (
-                              <div className={s.AmountRow}>
-                                <span>To'lanadigan summa</span>
-                                <div className={s.AmountInput}>
-                                  <input
-                                    type="text"
-                                    inputMode="decimal"
-                                    value={picked[day.day_id]}
-                                    onChange={(e) =>
-                                      changeAmount(day, e.target.value)
-                                    }
-                                  />
-                                  <em>so'm</em>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })}
+                      <p style={{ margin: '6px 0 0', fontSize: '13px', color: '#64748b' }}>
+                        Kunlar: {detail.days_count ?? selectedPlan.days_count} kun ×{" "}
+                        {formatSum(detail.room_price_per_day ?? selectedPlan.room_price_per_day)} ={" "}
+                        {formatSum(detail.total ?? selectedPlan.total)}
+                      </p>
                     </div>
+                  ) : (
+                    <>
+                      {detail.room_price_per_day != null && Number(detail.room_price_per_day) > 0 && (
+                        <p className={s.RoomInfo}>
+                          <i className="bi bi-door-open"></i> Xona narxi: {formatSum(detail.room_price_per_day)} / kun
+                        </p>
+                      )}
+
+                      <div className={s.SectionHead}>
+                        <p className={s.DrawerSectionTitle}>To'lanadigan kunlar</p>
+                        {unpaidDays.length > 0 && (
+                          <label className={s.SelectAll}>
+                            <input
+                              type="checkbox"
+                              checked={allPicked}
+                              ref={(el) => {
+                                if (el) el.indeterminate = somePicked && !allPicked;
+                              }}
+                              onChange={toggleAll}
+                            />
+                            <span>Barchasini tanlash</span>
+                          </label>
+                        )}
+                      </div>
+
+                      {unpaidDays.length === 0 ? (
+                        isFullyPaid ? (
+                          <div className={s.AllPaidBox}>
+                            <i className="bi bi-check-circle-fill"></i>
+                            <p>Barcha kunlar to'langan</p>
+                          </div>
+                        ) : (
+                          <p className={s.Muted}>To'lanadigan kunlar topilmadi</p>
+                        )
+                      ) : (
+                        <div className={s.DayPayList}>
+                          {unpaidDays.map((day) => {
+                            const isPicked = picked[day.day_id] !== undefined;
+                            return (
+                              <div
+                                key={day.day_id}
+                                className={`${s.DayPayItem} ${isPicked ? s.DayPayItemPicked : ""}`}
+                              >
+                                <label className={s.DayPayTop}>
+                                  <input
+                                    type="checkbox"
+                                    checked={isPicked}
+                                    onChange={() => toggleDay(day)}
+                                  />
+                                  <span className={s.DayPayName}>
+                                    {day.day_number}-kun
+                                    {day.date && <small> · {day.date}</small>}
+                                  </span>
+                                  <span className={s.DayPayRemain}>Qoldiq: {formatSum(day.remaining)}</span>
+                                </label>
+
+                                {dayItems(day).length > 0 && (
+                                  <ul className={s.DayItems}>
+                                    {dayItems(day).map((it) => (
+                                      <li key={it.key}>
+                                        <i className={`bi ${it.icon}`}></i>
+                                        <span className={s.DayItemName}>
+                                          {it.name}
+                                          {it.meta && <em>{it.meta}</em>}
+                                        </span>
+                                        <b>{formatSum(it.price)}</b>
+                                      </li>
+                                    ))}
+                                  </ul>
+                                )}
+
+                                {isPicked && (
+                                  <div className={s.AmountRow}>
+                                    <span>To'lanadigan summa</span>
+                                    <div className={s.AmountInput}>
+                                      <input
+                                        type="text"
+                                        inputMode="decimal"
+                                        value={picked[day.day_id]}
+                                        onChange={(e) => changeAmount(day, e.target.value)}
+                                      />
+                                      <em>so'm</em>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
                   )}
 
-                  {unpaidDays.length > 0 && (
+                  {!isFullyPaid && (
                     <>
-                      <button
-                        type="button"
-                        className={`${s.ExtraToggle} ${showExtra ? s.ExtraToggleActive : ""}`}
-                        onClick={() => setShowExtra((p) => !p)}
-                      >
-                        <i
-                          className={`bi ${showExtra ? "bi-dash-circle" : "bi-plus-circle"}`}
-                        ></i>
-                        Qo'shimcha
-                      </button>
+                      {!isRoomSelected && (
+                        <>
+                          <button
+                            type="button"
+                            className={`${s.ExtraToggle} ${showExtra ? s.ExtraToggleActive : ""}`}
+                            onClick={() => setShowExtra((p) => !p)}
+                          >
+                            <i className={`bi ${showExtra ? "bi-dash-circle" : "bi-plus-circle"}`}></i>
+                            Qo'shimcha
+                          </button>
 
-                      {showExtra && (
-                        <div className={s.ExtraBox}>
-                          <label className={s.ExtraLabel}>To'lov summasi</label>
-                          <div className={s.ExtraInputWrap}>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              placeholder="0"
-                              value={formatInput(extraAmount)}
-                              onChange={(e) =>
-                                setExtraAmount(onlyDigits(e.target.value))
-                              }
-                            />
-                            <span>so'm</span>
-                          </div>
+                          {showExtra && (
+                            <div className={s.ExtraBox}>
+                              <label className={s.ExtraLabel}>To'lov summasi</label>
+                              <div className={s.ExtraInputWrap}>
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  placeholder="0"
+                                  value={formatInput(extraAmount)}
+                                  onChange={(e) => setExtraAmount(onlyDigits(e.target.value))}
+                                />
+                                <span>so'm</span>
+                              </div>
 
-                          <label className={s.ExtraLabel}>Izoh</label>
-                          <textarea
-                            rows={3}
-                            placeholder="Qo'shimcha to'lov izohi..."
-                            value={extraNote}
-                            onChange={(e) => setExtraNote(e.target.value)}
-                          />
-                        </div>
+                              <label className={s.ExtraLabel}>Izoh</label>
+                              <textarea
+                                rows={3}
+                                placeholder="Qo'shimcha to'lov izohi..."
+                                value={extraNote}
+                                onChange={(e) => setExtraNote(e.target.value)}
+                              />
+                            </div>
+                          )}
+                        </>
                       )}
 
                       <p className={s.DrawerSectionTitle}>To'lov usuli</p>
@@ -980,8 +959,7 @@ const CashierTreatmentPayment = () => {
 
                       {formError && (
                         <p className={s.FormError}>
-                          <i className="bi bi-exclamation-circle-fill"></i>{" "}
-                          {formError}
+                          <i className="bi bi-exclamation-circle-fill"></i> {formError}
                         </p>
                       )}
 
@@ -1000,12 +978,10 @@ const CashierTreatmentPayment = () => {
                           type="button"
                           className={s.PayBtn}
                           onClick={handlePay}
-                          disabled={paying || cancelling || daysTotal <= 0}
+                          disabled={paying || cancelling || (isRoomSelected ? Number(detail?.remaining || 0) <= 0 : daysTotal <= 0)}
                         >
                           <i className="bi bi-wallet2"></i>
-                          {paying
-                            ? "Qabul qilinmoqda..."
-                            : `To'lovni qabul qilish · ${formatSum(totalToPay)}`}
+                          {paying ? "Qabul qilinmoqda..." : `To'lovni qabul qilish · ${formatSum(totalToPay)}`}
                         </button>
                       </div>
                     </>
@@ -1017,17 +993,15 @@ const CashierTreatmentPayment = () => {
                       className={s.PayBtn}
                       style={{ marginTop: 16 }}
                       onClick={() => handlePrint(selectedPlan)}
-                      disabled={printingId === selectedPlan.plan_id}
+                      disabled={printingId === getItemId(selectedPlan)}
                     >
-                      <i className="bi bi-printer"></i>
-                      Chekni chop etish
+                      <i className="bi bi-printer"></i> Chekni chop etish
                     </button>
                   )}
 
-                  {unpaidDays.length === 0 && formError && (
+                  {isFullyPaid && formError && (
                     <p className={s.FormError}>
-                      <i className="bi bi-exclamation-circle-fill"></i>{" "}
-                      {formError}
+                      <i className="bi bi-exclamation-circle-fill"></i> {formError}
                     </p>
                   )}
 
@@ -1039,53 +1013,36 @@ const CashierTreatmentPayment = () => {
 
                   {history.length > 0 && (
                     <>
-                      <p
-                        className={`${s.DrawerSectionTitle} ${s.HistoryTitle}`}
-                      >
-                        To'lovlar tarixi
-                      </p>
+                      <p className={`${s.DrawerSectionTitle} ${s.HistoryTitle}`}>To'lovlar tarixi</p>
                       <div className={s.HistoryList}>
                         {history.map((h) => (
                           <div key={h.id} className={s.HistoryItem}>
                             <div className={s.HistoryTop}>
                               <strong>{formatSum(h.amount)}</strong>
-                              <span className={s.HistoryMethod}>
-                                {methodLabel(h.payment_method)}
-                              </span>
+                              <span className={s.HistoryMethod}>{methodLabel(h.payment_method)}</span>
                             </div>
                             <p className={s.HistoryDate}>
-                              <i className="bi bi-clock"></i>{" "}
-                              {formatDateTime(h.created_at)}
+                              <i className="bi bi-clock"></i> {formatDateTime(h.created_at)}
                             </p>
                             {h.allocations?.length > 0 && (
                               <div className={s.HistoryTags}>
                                 {h.allocations.map((a) => {
-                                  const d = daysList.find(
-                                    (x) => x.day_id === a.day_id,
-                                  );
+                                  const d = daysList.find((x) => x.day_id === a.day_id);
                                   const items = d ? dayItems(d) : [];
                                   return (
-                                    <div
-                                      key={a.day_id}
-                                      className={s.HistoryAlloc}
-                                    >
+                                    <div key={a.day_id} className={s.HistoryAlloc}>
                                       <span className={s.HistoryTag}>
-                                        {a.day_number}-kun:{" "}
-                                        {formatSum(a.amount)}
+                                        {a.day_number}-kun: {formatSum(a.amount)}
                                       </span>
                                       {items.length > 0 && (
-                                        <p className={s.HistoryItems}>
-                                          {items.map((i) => i.name).join(", ")}
-                                        </p>
+                                        <p className={s.HistoryItems}>{items.map((i) => i.name).join(", ")}</p>
                                       )}
                                     </div>
                                   );
                                 })}
                               </div>
                             )}
-                            {h.comment && (
-                              <p className={s.HistoryComment}>{h.comment}</p>
-                            )}
+                            {h.comment && <p className={s.HistoryComment}>{h.comment}</p>}
                           </div>
                         ))}
                       </div>

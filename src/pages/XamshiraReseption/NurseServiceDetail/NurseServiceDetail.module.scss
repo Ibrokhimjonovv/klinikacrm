@@ -1,13 +1,12 @@
 .HomeContainer {
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 16px;
 
-    // Sahifa ekran balandligiga qotiriladi, tashqi scroll chiqmaydi.
-    // --page-offset = tepadagi header + sahifa padding'lari yig'indisi (kerak bo'lsa moslang)
-    --page-offset: 75px; // oldin 120px edi
+    /* Ekran balandligidan header/padding ni ayiramiz */
+    --page-offset: 85px; 
     height: calc(100dvh - var(--page-offset));
-    overflow: hidden;
+    overflow: hidden; /* Tashqi scroll yo'q */
 }
 
 .TopRow {
@@ -16,11 +15,12 @@
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 15px;
-    flex-shrink: 0;
+    flex-shrink: 0; /* Qisqarmasin */
 
     h1 {
-        font-size: 26px;
+        font-size: 24px;
         color: #1b3050;
+        margin: 0;
     }
 
     p {
@@ -37,8 +37,8 @@
     font-weight: 500;
     cursor: pointer;
     padding: 0;
-    margin-bottom: 6px;
-    display: flex;
+    margin-bottom: 8px;
+    display: inline-flex;
     align-items: center;
     gap: 6px;
 
@@ -49,6 +49,7 @@
 
 .PriceLine span {
     font-weight: 600;
+    font-size: 18px;
     color: #4a7bb5;
 }
 
@@ -64,11 +65,55 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    box-shadow: 0 4px 12px #4a7bb5;
+    box-shadow: 0 4px 12px rgba(74, 123, 181, 0.3);
+    transition: opacity 0.2s;
 
     &:hover {
         opacity: 0.92;
     }
+}
+
+.ListCard {
+    background-color: #fff;
+    border: 1px solid #eee;
+    border-radius: 16px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    flex: 1; /* Qolgan balandlikni egallaydi */
+    min-height: 0; /* Ichki scroll ishlashi uchun shart! */
+}
+
+.ListHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    flex-shrink: 0;
+
+    .ListHeadLeft {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        color: #1b3050;
+    }
+
+    h3 {
+        font-size: 16px;
+        margin: 0;
+    }
+}
+
+.CountBadge {
+    font-size: 12px;
+    font-weight: 600;
+    color: #4a7bb5;
+    background-color: #eaf0f7;
+    padding: 4px 10px;
+    border-radius: 20px;
 }
 
 .SearchBox {
@@ -90,77 +135,55 @@
         border-radius: 10px;
         font-size: 14px;
         color: #1b3050;
-        background: #fff;
+        background: #fafbfc;
         outline: none;
 
         &:focus {
             border-color: #4a7bb5;
+            background: #fff;
         }
     }
-}
-
-.ListCard {
-    background-color: #fff;
-    border: 1px solid #eee;
-    border-radius: 16px;
-    padding: 15px 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 5px;
-
-    flex: 1;
-    min-height: 0; // flex ichida ichki scroll ishlashi uchun shart
-
-    ul {
-        list-style: none;
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-        padding: 0;
-        margin: 0;
-
-        // faqat ro'yxat scroll bo'ladi
-        flex: 1;
-        min-height: 0;
-        overflow-y: auto;
-        padding-right: 4px;
-        overscroll-behavior: contain; // ro'yxat oxirida sahifa scroll bo'lib ketmasin
-    }
-}
-
-.ListHead {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-
-    .ListHeadLeft {
-        display: flex;
-        gap: 8px;
-        align-items: center;
-        color: #1b3050;
-    }
-
-    h3 {
-        font-size: 16px;
-    }
-}
-
-.CountBadge {
-    font-size: 12px;
-    font-weight: 600;
-    color: #4a7bb5;
-    background-color: #eaf0f7;
-    padding: 4px 10px;
-    border-radius: 20px;
 }
 
 .Empty {
     color: #999;
     text-align: center;
-    padding: 30px 0;
+    padding: 40px 0;
     font-size: 14px;
+}
+
+/* ============================================
+   BEMORLAR RO'YXATI (SCROLL QISMI)
+   ============================================ */
+.ListCard ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0;
+    margin: 0;
+
+    /* Faqat shu qism scroll bo'ladi */
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 4px;
+    overscroll-behavior: contain;
+
+    /* Scrollbar dizayni */
+    &::-webkit-scrollbar {
+        width: 6px;
+    }
+    &::-webkit-scrollbar-track {
+        background: transparent;
+    }
+    &::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 4px;
+    }
+    &::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
 }
 
 .PatientRow {
@@ -169,15 +192,17 @@
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 10px;
+    padding: 12px 14px;
     background: #fff;
-    border: 1px solid transparent;
-    border-radius: 10px;
+    border: 1px solid #eee;
+    border-radius: 12px;
     cursor: pointer;
     text-align: left;
+    transition: all 0.15s ease;
 
     &:hover {
         background-color: #f9fbfa;
+        border-color: #d5e9db;
     }
 }
 
@@ -196,22 +221,11 @@
     gap: 12px;
     flex: 1;
     min-width: 0;
-
-    p {
-        font-size: 14px;
-        font-weight: 500;
-        color: #1b3050;
-    }
-
-    span {
-        font-size: 12px;
-        color: #888;
-    }
 }
 
 .Avatar {
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
     background: linear-gradient(135deg, #4a7bb5, #1b3050);
     color: #fff;
@@ -219,6 +233,7 @@
     align-items: center;
     justify-content: center;
     font-weight: 600;
+    font-size: 16px;
     flex-shrink: 0;
     text-transform: uppercase;
 }
@@ -228,15 +243,10 @@
     min-width: 0;
 
     p {
-        font-size: 14px;
-        font-weight: 500;
+        font-size: 15px;
+        font-weight: 600;
         color: #1b3050;
-    }
-
-    span {
-        display: block;
-        font-size: 12px;
-        color: #888;
+        margin: 0;
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
@@ -246,7 +256,7 @@
 .PatientRight {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     flex-shrink: 0;
 }
 
@@ -264,34 +274,10 @@
     background-color: #e9f7ef;
     color: #17643c;
 
-    // Shifokor hali biriktirilmagan (Kutilmoqda)
     &.waiting {
         background-color: #f0f0f0;
         color: #888;
     }
-}
-
-// Oxirgi qo'shilgan bemor bloki
-.NewPatientBox {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 10px;
-    border: 1px dashed #4a7bb5;
-    border-radius: 12px;
-    background-color: #f4f8fc;
-}
-
-.NewPatientTitle {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12px;
-    font-weight: 600;
-    color: #4a7bb5;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    padding-left: 4px;
 }
 
 .CircleIcon {
@@ -304,12 +290,41 @@
     font-size: 18px;
 }
 
+/* ============================================
+   OXIRGI QO'SHILGAN BEMOR BLOKI
+   ============================================ */
+.NewPatientBox {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 12px;
+    border: 1px dashed #4a7bb5;
+    border-radius: 12px;
+    background-color: #f4f8fc;
+    flex-shrink: 0;
+}
+
+.NewPatientTitle {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #4a7bb5;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 0;
+}
+
+/* ============================================
+   PASTKI TUGMA VA XABARLAR
+   ============================================ */
 .AssignBtn {
     background: linear-gradient(135deg, #4a7bb5, #1b3050);
     color: #fff;
     border: none;
     border-radius: 10px;
-    padding: 13px;
+    padding: 14px;
     font-size: 15px;
     font-weight: 600;
     cursor: pointer;
@@ -317,8 +332,10 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
+    flex-shrink: 0;
+    transition: opacity 0.15s ease;
 
-    &:hover {
+    &:hover:not(:disabled) {
         opacity: 0.92;
     }
 
@@ -333,9 +350,10 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    padding: 10px 12px;
+    padding: 10px 14px;
     border-radius: 8px;
     font-size: 14px;
+    flex-shrink: 0;
 }
 
 .FormError {
@@ -346,18 +364,7 @@
 .FormSuccess {
     background-color: #e9f7ef;
     color: #17643c;
-}
-
-@media (max-width: 600px) {
-    .HomeContainer {
-        height: auto;
-        overflow: visible;
-    }
-
-    .ListCard ul {
-        flex: none;
-        max-height: 55vh;
-    }
+    margin: 0;
 }
 
 .SuccessRow {
@@ -366,11 +373,7 @@
     justify-content: space-between;
     gap: 12px;
     flex-wrap: wrap;
-    margin: 12px 0;
-
-    .FormSuccess {
-        margin: 0;
-    }
+    flex-shrink: 0;
 }
 
 .PrintBtn {
@@ -384,6 +387,7 @@
     color: #0f1b33;
     font-weight: 600;
     cursor: pointer;
+    transition: all 0.15s;
 
     &:hover {
         background: #0f1b33;
@@ -391,17 +395,91 @@
     }
 }
 
-.ListHead,
-.NewPatientBox,
-.FormError,
-.SuccessRow,
-.AssignBtn {
+/* ============================================
+   TASHQI DOKTOR (REFERRAL)
+   ============================================ */
+.ReferralRow {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 4px 0;
+    padding: 14px 16px;
+    background: #fef9f3;
+    border: 1px solid #fde4cc;
+    border-radius: 12px;
     flex-shrink: 0;
+
+    label {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #92400e;
+
+        i {
+            color: #d97706;
+            font-size: 15px;
+        }
+    }
 }
 
+.OptionalLabel {
+    font-size: 11px;
+    font-weight: 500;
+    color: #b45309;
+    opacity: 0.75;
+}
 
-@media screen and (max-width: 500px) {
+.ReferralSelect {
+    border: 1.5px solid #fcd34d;
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 14px;
+    background: #fff;
+    color: #1b3050;
+    outline: none;
+    font-family: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s ease;
+
+    &:focus {
+        border-color: #d97706;
+        box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.1);
+    }
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
+}
+
+.ReferralEmpty {
+    margin: 4px 0 0;
+    font-size: 12px;
+    color: #b45309;
+    font-style: italic;
+}
+
+/* ============================================
+   MOBIL QURILMALAR UCHUN
+   ============================================ */
+@media (max-width: 768px) {
+    .HomeContainer {
+        height: auto;
+        overflow: visible;
+    }
+
+    .ListCard ul {
+        flex: none;
+        max-height: 50vh;
+    }
+
     .TopRow {
+        flex-direction: column;
+        align-items: flex-start;
+
         h1 {
             font-size: 20px;
         }
@@ -412,19 +490,13 @@
         justify-content: center;
     }
 
-    .ListCard {
-        padding: 10px;
-    }
-
     .ListHead {
-        .ListHeadLeft {
-            width: 100%;
-            justify-content: space-between;
-        }
+        flex-direction: column;
+        align-items: stretch;
     }
 
-    .AssignBtn {
-        font-size: 12px;
+    .SearchBox {
+        min-width: 100%;
     }
 
     .DoctorBadge {

@@ -60,6 +60,7 @@ import NurseInpatientDetail from "./pages/Xamshira/NurseInpatientDetail/NurseInp
 import NurseInpatients from "./pages/Xamshira/NurseInpatients/NurseInpatients";
 // import AdminNurses from './pages/Admin/AdminNurses/AdminNurses'
 // import AdminResNurses from './pages/Admin/AdminResNurses/AdminResNurses'
+import ExternalDoctors from './pages/Admin/AdminExternalDoctors/ExternalDoctors';
 import AdminMedicines from "./pages/Admin/AdminMedicines/AdminMedicines";
 import AssistantDoctorExcaminationDetail from "./pages/AssistantDoctor/AssistantDoctorExcaminationDetail/AssistantDoctorExcaminationDetail";
 import AssistantDoctorExcaminationPatients from "./pages/AssistantDoctor/AssistantDoctorExcaminationPatients/AssistantDoctorExcaminationPatients";
@@ -77,8 +78,8 @@ import NurseServices from "./pages/XamshiraReseption/NurseServices/NurseServices
 import NurseServicesDoctors from "./pages/XamshiraReseption/NurseServicesDoctors/NurseServicesDoctors";
 import logo from "./assets/headerLogo.png"
 
-export const api = 'https://bkapi.aoc.uz/api/v1'
-// export const api = "http://192.168.0.189:8000/api/v1";
+//export const api = 'https://bkapi.aoc.uz/api/v1'
+export const api = "http://192.168.0.189:8000/api/v1";
 
 function App() {
   const { user } = useAppContext();
@@ -210,11 +211,13 @@ function App() {
           )}
           {role === "Admin" && (
             <>
+
               <Route path="/" element={<Navigate to="admin" replace />} />
               <Route path="/admin" element={<AdminHome />} />
               <Route path="/admin/services" element={<AdminServices />} />
               <Route path="/admin/rooms/all-rooms" element={<AdminRooms />} />
               <Route path="/admin/doctors" element={<AdminDoctors />} />
+              <Route path="/admin/external-doctors" element={<ExternalDoctors />} />
               {/* <Route path="/admin/nurses" element={<AdminNurses />} />
               <Route path="/admin/res-nurses" element={<AdminResNurses />} /> */}
               <Route path="/admin/medicines" element={<AdminMedicines />} />

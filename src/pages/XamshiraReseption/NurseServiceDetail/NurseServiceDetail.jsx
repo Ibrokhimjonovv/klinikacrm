@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate, useParams } from 'react-router-dom';
 import s from './NurseServiceDetail.module.scss';
-import { api } from '../../../App'; // yo'lni loyihangizga moslang
+import { api } from '../../../App';
 import DateTimeFormatter from '../../../components/shared/DateTimeFormatter/DateTimeFormatter';
 import { useAppContext } from '../../../context/context';
 import Loading from '../../../components/Loading/Loading';
@@ -12,9 +12,9 @@ import PrintReceipt, { logoReady } from '../../../components/shared/PrintReceipt
 import Pagination from '../../../components/shared/Pagination/Pagination';
 import usePagination from '../../../components/shared/Pagination/usePagination';
 
-// ⚠️ API manzillarini backend'ingizga moslang
-const SERVICES_PATH = '/services/';        // GET  /services/:id/
-const ASSIGN_PATH = '/examination-requests/direct/';  // POST { patient, service }
+const SERVICES_PATH = '/services/';
+const ASSIGN_PATH = '/examination-requests/direct/';
+const EXTERNAL_DOCTORS_PATH = '/external-doctors/';
 
 const WAITING_TEXT = 'Kutilmoqda';
 
@@ -23,12 +23,10 @@ const authHeaders = (token) => ({
   'Content-Type': 'application/json',
 });
 
-// Yangi qo'shilgan bemorda `name` bo'lmasligi mumkin — F.I.O dan yig'amiz
 const getName = (p) =>
   p?.name ||
   [p?.first_name, p?.last_name, p?.middle_name].filter(Boolean).join(' ');
 
-// Shifokor yorlig'i: "Kutilmoqda Kutilmoqda" kabi takrorlarni bitta qilamiz
 const getDoctor = (p) => {
   const parts = [p?.doctor_name, p?.doctor_surename].filter(Boolean);
   const unique = parts.filter((x, i) => parts.indexOf(x) === i);
@@ -47,7 +45,6 @@ const NurseServiceDetail = () => {
   const { serviceId } = useParams();
   const navigate = useNavigate();
 
-  // Bemorlar — NursePatients'dagi kabi context'dan
   const {
     patients,
     patientsLoading,
@@ -61,19 +58,21 @@ const NurseServiceDetail = () => {
 
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState(null);
-  const [newPatient, setNewPatient] = useState(null); // oxirgi qo'shilgan bemor
+  const [newPatient, setNewPatient] = useState(null);
   const [showAdd, setShowAdd] = useState(false);
   const [assigning, setAssigning] = useState(false);
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
 
-  // ✅ YANGI: oxirgi muvaffaqiyatli biriktirish — chek shundan chiqariladi.
-  // (`selected` biriktirishdan keyin tozalanadi, shuning uchun alohida saqlaymiz)
-  const [assigned, setAssigned] = useState(null); // { patient, requestId }
+  const [assigned, setAssigned] = useState(null); // { patient, requestId, externalDoctor }
+
+  // ← YANGI: tashqi doktorlar
+  const [externalDoctors, setExternalDoctors] = useState([]);
+  const [externalDoctorId, setExternalDoctorId] = useState('');
+  const [externalDoctorsLoading, setExternalDoctorsLoading] = useState(false);
 
   const getToken = () => localStorage.getItem('hospital_access');
 
-  // Bemorlar ro'yxati bo'sh bo'lsagina qayta so'raymiz
   useEffect(() => {
     if (patients.length === 0) {
       fetchPatients();
@@ -102,14 +101,33 @@ const NurseServiceDetail = () => {
     loadService();
   }, [serviceId]);
 
-  // Ro'yxatda hali bo'lmasa ham yangi bemor ro'yxatda chiqishi uchun
+  // ← YANGI: tashqi doktorlar ro'yxati
+  useEffect(() => {
+    const loadExternalDoctors = async () => {
+      try {
+        setExternalDoctorsLoading(true);
+        const res = await fetch(`${api}${EXTERNAL_DOCTORS_PATH}?active=true`, {
+          headers: authHeaders(getToken()),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setExternalDoctors(Array.isArray(data) ? data : data.results || []);
+        }
+      } catch (err) {
+        console.error("Tashqi doktorlarni olishda xatolik:", err);
+      } finally {
+        setExternalDoctorsLoading(false);
+      }
+    };
+    loadExternalDoctors();
+  }, []);
+
   const displayPatients = useMemo(() => {
     if (!newPatient) return patients;
     const exists = patients.some((p) => String(p.id) === String(newPatient.id));
     return exists ? patients : [newPatient, ...patients];
   }, [patients, newPatient]);
 
-  // Yuqoridagi "oxirgi qo'shilgan" blok uchun (ro'yxatdagi to'liqroq versiyasi bo'lsa — o'shani olamiz)
   const newPatientFull = useMemo(() => {
     if (!newPatient) return null;
     return (
@@ -126,6 +144,7 @@ const NurseServiceDetail = () => {
         (p.complaint || '').toLowerCase().includes(q)
     );
   }, [displayPatients, search]);
+
   const {
     pageItems,
     page,
@@ -135,7 +154,6 @@ const NurseServiceDetail = () => {
     total,
   } = usePagination(filtered, 100);
 
-  // Yangi bemor yaratilganda — yuqorida ko'rsatamiz va avtomatik tanlaymiz
   const handleCreated = (patient) => {
     setFormError('');
     setFormSuccess('');
@@ -147,7 +165,7 @@ const NurseServiceDetail = () => {
   const togglePatient = (p) => {
     setFormError('');
     setFormSuccess('');
-    setAssigned(null); // yangi bemor tanlansa, eski chek yashiriladi
+    setAssigned(null);
     setSelected(selected?.id === p.id ? null : p);
   };
 
@@ -162,10 +180,20 @@ const NurseServiceDetail = () => {
       setFormSuccess('');
       setAssigned(null);
 
+      const payload = {
+        patient: selected.id,
+        service: Number(serviceId),
+      };
+
+      // ← YANGI: agar tashqi doktor tanlangan bo'lsa
+      if (externalDoctorId) {
+        payload.external_doctor = Number(externalDoctorId);
+      }
+
       const res = await fetch(`${api}${ASSIGN_PATH}`, {
         method: 'POST',
         headers: authHeaders(getToken()),
-        body: JSON.stringify({ patient: selected.id, service: Number(serviceId) }),
+        body: JSON.stringify(payload),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -173,9 +201,13 @@ const NurseServiceDetail = () => {
       }
 
       setFormSuccess(`${getName(selected)} xizmatga biriktirildi`);
-      // Chek uchun bemor va (backend qaytarsa) so'rov ID'sini saqlaymiz
-      setAssigned({ patient: selected, requestId: data?.id || null });
+      setAssigned({
+        patient: selected,
+        requestId: data?.id || null,
+        externalDoctor: data?.external_doctor_detail || null,
+      });
       setSelected(null);
+      setExternalDoctorId('');
     } catch (err) {
       console.error('Biriktirishda xatolik:', err);
       setFormError(err.message || "Bemorni biriktirib bo'lmadi");
@@ -184,13 +216,11 @@ const NurseServiceDetail = () => {
     }
   };
 
-  // ✅ YANGI: chek chop etish — logotip yuklanib bo'lishini kutib, keyin print
   const handlePrint = async () => {
     await logoReady;
     window.print();
   };
 
-  // Bitta bemor qatori (yuqori blokda ham, ro'yxatda ham ishlatiladi)
   const renderPatientRow = (p) => {
     const isSelected = selected?.id === p.id;
     const doctor = getDoctor(p);
@@ -204,7 +234,6 @@ const NurseServiceDetail = () => {
           <div className={s.Avatar}>{getName(p)[0] || '?'}</div>
           <div className={s.PatientInfo}>
             <p>{getName(p)}</p>
-            {/* <span className="truncate">{p.complaint}</span> */}
           </div>
         </div>
         <div className={s.PatientRight}>
@@ -228,15 +257,27 @@ const NurseServiceDetail = () => {
   if (patientsError) return <p>{patientsError}</p>;
   if (serviceError) return <p>Xizmatni yuklashda xatolik: {serviceError}</p>;
 
-  // Chek ma'lumotlari — bemor sahifalaridagi maydon nomlari turlicha bo'lishi mumkin
   const receiptPatient = assigned?.patient;
   const receiptInfo = receiptPatient
     ? [
-      { label: 'Xizmat', value: service?.name },
-      { label: 'Narxi', value: formatSum(service?.price) },
-      { label: 'Telefon', value: receiptPatient.contact_number || receiptPatient.phone },
-      { label: "Tug'ilgan sana", value: receiptPatient.date_of_birth || receiptPatient.birth_date },
-    ].filter((row) => row.value)
+        { label: 'Xizmat', value: service?.name },
+        { label: 'Narxi', value: formatSum(service?.price) },
+        { label: 'Telefon', value: receiptPatient.contact_number || receiptPatient.phone },
+        { label: "Tug'ilgan sana", value: receiptPatient.date_of_birth || receiptPatient.birth_date },
+        // ← YANGI: tashqi doktor chekda
+        ...(assigned?.externalDoctor
+          ? [
+              {
+                label: 'Tashqi doktor',
+                value: `${assigned.externalDoctor.full_name}${
+                  assigned.externalDoctor.workplace
+                    ? ` (${assigned.externalDoctor.workplace})`
+                    : ''
+                } — ${assigned.externalDoctor.bonus_percent}%`,
+              },
+            ]
+          : []),
+      ].filter((row) => row.value)
     : [];
 
   return (
@@ -252,7 +293,6 @@ const NurseServiceDetail = () => {
           </p>
         </div>
 
-        {/* Bemor topilmasa — yangi bemor qo'shish */}
         <button type="button" className={s.AddPatientBtn} onClick={() => setShowAdd(true)}>
           <i className="bi bi-person-plus"></i>
           Yangi bemor qo'shish
@@ -260,7 +300,6 @@ const NurseServiceDetail = () => {
       </div>
 
       <div className={s.ListCard}>
-        {/* OXIRGI QO'SHILGAN BEMOR — ro'yxatdan oldin */}
         {newPatientFull && (
           <div className={s.NewPatientBox}>
             <p className={s.NewPatientTitle}>
@@ -311,7 +350,6 @@ const NurseServiceDetail = () => {
           </p>
         )}
 
-        {/* ✅ Muvaffaqiyat xabari + chek tugmasi — biriktirish tugmasi yonida */}
         {formSuccess && (
           <div className={s.SuccessRow}>
             <p className={s.FormSuccess}>
@@ -321,6 +359,41 @@ const NurseServiceDetail = () => {
               <button type="button" className={s.PrintBtn} onClick={handlePrint}>
                 <i className="bi bi-printer"></i> Chek chop etish
               </button>
+            )}
+          </div>
+        )}
+
+        {/* ← YANGI: Tashqi doktor tanlash — faqat bemor tanlanganda */}
+        {selected && (
+          <div className={s.ReferralRow}>
+            <label htmlFor="external-doctor">
+              <i className="bi bi-person-badge"></i>{' '}
+              Tashqi doktor orqali kelganmi?
+              <span className={s.OptionalLabel}>(ixtiyoriy)</span>
+            </label>
+            <select
+              id="external-doctor"
+              value={externalDoctorId}
+              onChange={(e) => setExternalDoctorId(e.target.value)}
+              className={s.ReferralSelect}
+              disabled={externalDoctorsLoading || assigning}
+            >
+              <option value="">
+                {externalDoctorsLoading
+                  ? 'Yuklanmoqda...'
+                  : '— Tanlanmagan —'}
+              </option>
+              {externalDoctors.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.full_name}
+                  {d.workplace ? ` (${d.workplace})` : ''} — {d.phone}
+                </option>
+              ))}
+            </select>
+            {externalDoctors.length === 0 && !externalDoctorsLoading && (
+              <p className={s.ReferralEmpty}>
+                Tashqi doktorlar ro'yxati bo'sh. Avval "Tashqi doktorlar" sahifasida qo'shing.
+              </p>
             )}
           </div>
         )}
@@ -340,7 +413,6 @@ const NurseServiceDetail = () => {
         </button>
       </div>
 
-      {/* YANGI BEMOR QO'SHISH MODALI */}
       <Modal isOpen={showAdd} onClose={() => setShowAdd(false)}>
         <ServicePatientAdd
           onCreated={handleCreated}
@@ -348,7 +420,6 @@ const NurseServiceDetail = () => {
         />
       </Modal>
 
-      {/* CHOP ETISH SHABLONI — ekranda ko'rinmaydi, faqat print paytida chiqadi */}
       {assigned &&
         createPortal(
           <div className="print-root">

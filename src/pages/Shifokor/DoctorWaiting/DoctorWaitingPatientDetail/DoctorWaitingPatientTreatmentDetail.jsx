@@ -91,7 +91,6 @@ const SERVICE_SELECT_STYLES = {
             borderColor: '#0e1b33',
         },
     }),
-
     option: (base, state) => ({
         ...base,
         backgroundColor: state.isSelected
@@ -103,19 +102,16 @@ const SERVICE_SELECT_STYLES = {
         cursor: 'pointer',
         borderRadius: '0',
     }),
-
     menu: (base) => ({
         ...base,
         borderRadius: '12px',
         overflow: 'hidden',
         zIndex: 9999,
     }),
-
     placeholder: (base) => ({
         ...base,
         color: '#9ca3af',
     }),
-
     singleValue: (base) => ({
         ...base,
         color: '#111827',
@@ -181,7 +177,7 @@ const DoctorWaitingPatientTreatmentDetail = () => {
     const [selectedRoomId, setSelectedRoomId] = useState('')
     const [selectedBedId, setSelectedBedId] = useState('')
 
-    // SHABLONLAR (TEMPLATES) UCHUN STATELAR
+    // SHABLONLAR
     const [templates, setTemplates] = useState([])
     const [templatesLoading, setTemplatesLoading] = useState(false)
     const [selectedTemplateId, setSelectedTemplateId] = useState('')
@@ -199,6 +195,9 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         setModalImage(null)
     }
 
+    // ==========================================
+    // FETCH FUNCTIONS
+    // ==========================================
     const fetchRooms = async () => {
         try {
             setRoomsLoading(true)
@@ -217,20 +216,6 @@ const DoctorWaitingPatientTreatmentDetail = () => {
             setRoomsLoading(false)
         }
     }
-
-    const handleCareTypeChange = (type) => {
-        setCareType(type)
-        if (type === 'INPATIENT' && rooms.length === 0 && !roomsLoading) {
-            fetchRooms()
-        }
-    }
-
-    const handleSelectRoom = (roomId) => {
-        setSelectedRoomId(prev => (prev === roomId ? '' : roomId))
-        setSelectedBedId('')
-    }
-
-    const selectedRoomForCare = rooms.find(r => String(r.id) === String(selectedRoomId)) || null
 
     const fetchMedicines = async () => {
         try {
@@ -336,11 +321,14 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         }
     }
 
+    // ==========================================
+    // EFFECTS
+    // ==========================================
     useEffect(() => {
         fetchPatient()
         fetchMedicines()
         fetchServices()
-        fetchTemplates() // <--- Shablonlar yuklanadi
+        fetchTemplates()
     }, [id])
 
     useEffect(() => {
@@ -371,7 +359,13 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         }
     }
 
+    // ==========================================
+    // DERIVED — barcha const'lar useMemo dan OLDIN
+    // ==========================================
     const selectedComplaint = patient?.complaints?.find(c => c.id === selectedComplaintId) || null
+
+    // ✅ selectedRoomForCare priceSummary dan OLDIN
+    const selectedRoomForCare = rooms.find(r => String(r.id) === String(selectedRoomId)) || null
 
     const resetPlanState = () => {
         setPlanDiagnosis('')
@@ -380,7 +374,7 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         setSameDayCount(1)
         setSameItems([makeEmptyItem(nextId)])
         setSameNote('')
-        setPlanDays([{ id: nextId(), items: [makeEmptyItem(nextId)], note: '' }])
+        setPlanDays([])
         setPlanError('')
         setPlanSuccess(false)
         setCareType('OUTPATIENT')
@@ -389,7 +383,7 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         setFinishNote('')
         setFinishError('')
         setActionMode('plan')
-        setSelectedTemplateId('') // Shablonni reset qilish
+        setSelectedTemplateId('')
     }
 
     const closePanel = () => {
@@ -408,7 +402,21 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         resetPlanState()
     }
 
+    const handleCareTypeChange = (type) => {
+        setCareType(type)
+        if (type === 'INPATIENT' && rooms.length === 0 && !roomsLoading) {
+            fetchRooms()
+        }
+    }
+
+    const handleSelectRoom = (roomId) => {
+        setSelectedRoomId(prev => (prev === roomId ? '' : roomId))
+        setSelectedBedId('')
+    }
+
+    // ==========================================
     // SHABLON TANLANGANDA AVTO-TO'LDIRISH
+    // ==========================================
     const handleSelectTemplate = (templateId) => {
         setSelectedTemplateId(templateId);
         if (!templateId) return;
@@ -416,10 +424,8 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         const template = templates.find(t => t.id === Number(templateId));
         if (!template) return;
 
-        // 1. Tashxis nomini yozish
         setPlanDiagnosis(template.diagnosis || '');
 
-        // 2. Davolanish turi (agar shablonda bo'lsa)
         if (template.care_type) {
             setCareType(template.care_type);
             if (template.care_type === 'INPATIENT' && rooms.length === 0) {
@@ -427,9 +433,8 @@ const DoctorWaitingPatientTreatmentDetail = () => {
             }
         }
 
-        // 3. Kunlar va dorilarni to'ldirish
         if (template.days && template.days.length > 0) {
-            setPlanMode('custom'); // "Har kuni alohida" rejimiga o'tish
+            setPlanMode('custom');
 
             const generatedDays = template.days.map(tDay => ({
                 id: nextId(),
@@ -448,6 +453,9 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         }
     };
 
+    // ==========================================
+    // ITEM MANAGEMENT
+    // ==========================================
     const makeEmptyMedia = () => ({ id: nextId(), file: null, media_text: '' })
     const addPlanMedia = () => setPlanMedia(prev => [...prev, makeEmptyMedia()])
     const removePlanMedia = (mediaId) => setPlanMedia(prev => prev.filter(m => m.id !== mediaId))
@@ -506,6 +514,9 @@ const DoctorWaitingPatientTreatmentDetail = () => {
 
     const isItemFilled = (item) => !!item.text.trim()
 
+    // ==========================================
+    // PRICE SUMMARY — selectedRoomForCare endi mavjud
+    // ==========================================
     const priceSummary = useMemo(() => {
         let itemsTotal = 0
         const breakdown = []
@@ -528,13 +539,13 @@ const DoctorWaitingPatientTreatmentDetail = () => {
 
                 const service = services.find(sv => sv.id === Number(it.serviceId))
                 if (service) {
-                    const lineTotal = service.price * multiplier
+                    const lineTotal = Number(service.price) * multiplier
                     itemsTotal += lineTotal
                     breakdown.push({
                         text: it.text,
                         medicineName: service.name,
                         quantity: 1,
-                        unitPrice: service.price,
+                        unitPrice: Number(service.price),
                         multiplier,
                         lineTotal,
                     })
@@ -574,7 +585,7 @@ const DoctorWaitingPatientTreatmentDetail = () => {
             if (medicine) sum += medicine.price * (item.quantity || 1)
 
             const service = services.find(sv => sv.id === Number(item.serviceId))
-            if (service) sum += service.price
+            if (service) sum += Number(service.price)
 
             return sum
         }, 0)
@@ -587,6 +598,9 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         dif: false,
     })
 
+    // ==========================================
+    // SUBMIT PLAN
+    // ==========================================
     const handleSubmitPlan = async (e) => {
         e.preventDefault()
         setPlanError('')
@@ -820,6 +834,9 @@ const DoctorWaitingPatientTreatmentDetail = () => {
     if (error) return <div className={s.State}><p>Xatolik: {error}</p></div>
     if (!patient) return null
 
+    // ==========================================
+    // RENDER HELPERS
+    // ==========================================
     const renderRequestCard = (request) => {
         const fileUrl = getFileUrl(request.result?.result_file)
         const fileIsImage = isImageFile(fileUrl)
@@ -919,7 +936,20 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         </div>
     )
 
-    const renderItemRow = (item, orderNumber, onTextChange, onTimeChange, onMedicineChange, onServiceSelectChange, onQuantityChange, onRemove, canRemove) => {
+    // ==========================================
+    // ITEM ROW — faqat bitta Xizmat select (doctor yo'q)
+    // ==========================================
+    const renderItemRow = (
+        item,
+        orderNumber,
+        onTextChange,
+        onTimeChange,
+        onMedicineChange,
+        onServiceSelectChange,
+        onQuantityChange,
+        onRemove,
+        canRemove
+    ) => {
         const medicine = medicines.find(m => m.id === Number(item.servicePriceId))
         const selectedService = services.find(sv => sv.id === Number(item.serviceId))
 
@@ -948,11 +978,7 @@ const DoctorWaitingPatientTreatmentDetail = () => {
                     <Select
                         className={s.ServiceSelect}
                         isDisabled={planSaving || medicinesLoading}
-                        placeholder={
-                            medicinesLoading
-                                ? "Dorilar yuklanmoqda..."
-                                : "Dorini qidiring..."
-                        }
+                        placeholder={medicinesLoading ? "Dorilar yuklanmoqda..." : "Dorini qidiring..."}
                         isSearchable
                         options={medicines.map(m => ({
                             value: m.id,
@@ -963,13 +989,9 @@ const DoctorWaitingPatientTreatmentDetail = () => {
                                 ? { value: medicine.id, label: `${medicine.name} — ${formatSum(medicine.price)}` }
                                 : null
                         }
-                        onChange={(selected) =>
-                            onMedicineChange(selected ? selected.value : '')
-                        }
+                        onChange={(selected) => onMedicineChange(selected ? selected.value : '')}
                         noOptionsMessage={({ inputValue }) =>
-                            inputValue
-                                ? `"${inputValue}" bo'yicha dori topilmadi`
-                                : "Dorilar mavjud emas"
+                            inputValue ? `"${inputValue}" bo'yicha dori topilmadi` : "Dorilar mavjud emas"
                         }
                         styles={medicine ? MEDICINE_SELECT_ATTACHED_STYLES : SERVICE_SELECT_STYLES}
                     />
@@ -989,11 +1011,7 @@ const DoctorWaitingPatientTreatmentDetail = () => {
                 <Select
                     className={s.ServiceSelect}
                     isDisabled={planSaving || servicesLoading}
-                    placeholder={
-                        servicesLoading
-                            ? "Xizmatlar yuklanmoqda..."
-                            : "Xizmatni qidiring..."
-                    }
+                    placeholder={servicesLoading ? "Xizmatlar yuklanmoqda..." : "Xizmatni qidiring..."}
                     isSearchable
                     options={services.map(sv => ({
                         value: sv.id,
@@ -1004,13 +1022,9 @@ const DoctorWaitingPatientTreatmentDetail = () => {
                             ? { value: selectedService.id, label: `${selectedService.name} — ${formatSum(selectedService.price)}` }
                             : null
                     }
-                    onChange={(selected) =>
-                        onServiceSelectChange(selected ? selected.value : '')
-                    }
+                    onChange={(selected) => onServiceSelectChange(selected ? selected.value : '')}
                     noOptionsMessage={({ inputValue }) =>
-                        inputValue
-                            ? `"${inputValue}" bo'yicha xizmat topilmadi`
-                            : "Xizmatlar mavjud emas"
+                        inputValue ? `"${inputValue}" bo'yicha xizmat topilmadi` : "Xizmatlar mavjud emas"
                     }
                     styles={SERVICE_SELECT_STYLES}
                 />
@@ -1098,7 +1112,6 @@ const DoctorWaitingPatientTreatmentDetail = () => {
 
             {renderActionSwitch()}
 
-            {/* SHABLON TANLASH DROPDOWN */}
             <div style={{ marginBottom: '20px', padding: '16px', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
                 <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#0e1b33', fontWeight: '600', marginBottom: '8px' }}>
                     <i className="bi bi-magic" style={{ color: '#3b82f6' }}></i>
@@ -1113,11 +1126,11 @@ const DoctorWaitingPatientTreatmentDetail = () => {
                         label: t.name
                     }))}
                     value={
-                        selectedTemplateId 
-                            ? { 
-                                value: selectedTemplateId, 
-                                label: templates.find(t => t.id === Number(selectedTemplateId))?.name 
-                              } 
+                        selectedTemplateId
+                            ? {
+                                value: selectedTemplateId,
+                                label: templates.find(t => t.id === Number(selectedTemplateId))?.name
+                            }
                             : null
                     }
                     onChange={(selected) => handleSelectTemplate(selected ? selected.value : '')}

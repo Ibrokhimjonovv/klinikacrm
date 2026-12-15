@@ -43,6 +43,12 @@ const menuLinks = {
         ],
       },
       {
+        title: "Tashqi Doktorlar",
+        links: [
+          { to: "/admin/external-doctors", icon: "bi-people", text: "Tashqi xodimlar" },
+        ],
+      },
+      {
         title: "Dori-darmonlar",
         links: [
           { to: "/admin/medicines", icon: "bi-capsule", text: "Dorilar" },
