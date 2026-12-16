@@ -5,6 +5,9 @@ import Pagination from "../../../components/shared/Pagination/Pagination";
 import usePagination from "../../../components/shared/Pagination/usePagination";
 import Select from "react-select";
 
+import Modal from "../../../components/Modal/Modal";
+import { printDebt } from "../../../utils/printReceipt";
+
 const authHeaders = (token) => ({
   Authorization: `Bearer ${token}`,
 });
@@ -41,16 +44,16 @@ const compareFloors = (a, b) => {
 const SERVICE_SELECT_STYLES = {
   control: (base) => ({
     ...base,
-    borderRadius: '8px',
-    borderColor: '#cbd5e1',
-    padding: '2px',
-    boxShadow: 'none',
-    fontSize: '0.9rem'
+    borderRadius: "8px",
+    borderColor: "#cbd5e1",
+    padding: "2px",
+    boxShadow: "none",
+    fontSize: "0.9rem",
   }),
   menu: (base) => ({
     ...base,
-    zIndex: 9999
-  })
+    zIndex: 9999,
+  }),
 };
 
 const NurseRooms = () => {
@@ -176,8 +179,6 @@ const NurseRooms = () => {
 
   const closeAssignModal = () => {
     setAssignModalOpen(false);
-    setSelectedBed(null);
-    setSelectedRoom(null);
   };
 
   // ==========================================
@@ -198,37 +199,45 @@ const NurseRooms = () => {
 
       // Agar shablon tanlangan bo'lsa — reja yaratamiz
       if (selectedTemplateId) {
-        const template = templates.find(t => t.id === Number(selectedTemplateId));
+        const template = templates.find(
+          (t) => t.id === Number(selectedTemplateId),
+        );
 
-        const patientObj = patients.find(p => p.id === Number(selectedPatientId));
+        const patientObj = patients.find(
+          (p) => p.id === Number(selectedPatientId),
+        );
         const activeComplaint = patientObj?.complaints?.find(
-          c => c.status === "WAITING" || c.status === "IN_PROGRESS"
+          (c) => c.status === "WAITING" || c.status === "IN_PROGRESS",
         );
 
         if (!activeComplaint) {
-          throw new Error("Bu bemorda faol shikoyat (ko'rik) topilmadi. Avval qabulxonada ro'yxatdan o'tkazilishi kerak.");
+          throw new Error(
+            "Bu bemorda faol shikoyat (ko'rik) topilmadi. Avval qabulxonada ro'yxatdan o'tkazilishi kerak.",
+          );
         }
 
-        const daysPayload = template.days.map(tDay => ({
+        const daysPayload = template.days.map((tDay) => ({
           day_number: tDay.day_number,
-          note: tDay.note || '',
+          note: tDay.note || "",
           price: 0,
-          items: tDay.items.map(tItem => ({
+          items: tDay.items.map((tItem) => ({
             text: tItem.text,
             time: tItem.time || null,
             service: tItem.service || null,
-            dif: false
+            dif: false,
           })),
-          medicines: tDay.items.filter(i => i.medicine).map(tItem => ({
-            medicine: tItem.medicine,
-            quantity: tItem.quantity || 1,
-          }))
+          medicines: tDay.items
+            .filter((i) => i.medicine)
+            .map((tItem) => ({
+              medicine: tItem.medicine,
+              quantity: tItem.quantity || 1,
+            })),
         }));
 
         const planPayload = {
           complaint: activeComplaint.id,
           diagnosis: template.diagnosis,
-          care_type: 'INPATIENT',
+          care_type: "INPATIENT",
           days: daysPayload,
           assigned_by: template.created_by,
         };
@@ -245,7 +254,9 @@ const NurseRooms = () => {
         const planData = await planRes.json();
 
         if (!planRes.ok) {
-          const errorMsg = planData?.error ? JSON.stringify(planData.error) : "Davolash rejasini yaratishda xatolik";
+          const errorMsg = planData?.error
+            ? JSON.stringify(planData.error)
+            : "Davolash rejasini yaratishda xatolik";
           throw new Error(errorMsg);
         }
 
@@ -253,15 +264,19 @@ const NurseRooms = () => {
       }
 
       // Yotoqqa biriktirish (treatment_plan null bo'lishi mumkin)
-             // Yotoqqa biriktirish (treatment_plan null bo'lishi mumkin)
+      // Yotoqqa biriktirish (treatment_plan null bo'lishi mumkin)
       const assignPayload = {
         bed: selectedBed.id,
         patient: Number(selectedPatientId),
-        treatment_plan: newPlanId,       // ← null bo'lsa ham OK
+        treatment_plan: newPlanId, // ← null bo'lsa ham OK
         price_per_day: selectedRoom.price_per_day,
         start_date: new Date().toISOString(),
         status: "ACTIVE",
-        note: assignNote || (selectedTemplateId ? `Shablon: ${templates.find(t => t.id === Number(selectedTemplateId))?.name || ''}` : ''),
+        note:
+          assignNote ||
+          (selectedTemplateId
+            ? `Shablon: ${templates.find((t) => t.id === Number(selectedTemplateId))?.name || ""}`
+            : ""),
       };
       const assignRes = await fetch(`${api}/room-assignments/`, {
         method: "POST",
@@ -274,7 +289,11 @@ const NurseRooms = () => {
 
       if (!assignRes.ok) {
         const errData = await assignRes.json();
-        throw new Error(errData?.detail || errData?.message || "Yotoqqa biriktirishda xatolik");
+        throw new Error(
+          errData?.detail ||
+            errData?.message ||
+            "Yotoqqa biriktirishda xatolik",
+        );
       }
 
       fetchRooms();
@@ -296,11 +315,11 @@ const NurseRooms = () => {
     setFreeTarget({ room, bed });
     setFreeModalOpen(true);
     setFreeDebts(null);
-    setFreeError('');
+    setFreeError("");
     setFreeDebtsLoading(true);
 
     try {
-      const token = localStorage.getItem('hospital_access');
+      const token = localStorage.getItem("hospital_access");
       const res = await fetch(`${api}/beds/${bed.id}/debts/`, {
         headers: authHeaders(token),
       });
@@ -319,23 +338,20 @@ const NurseRooms = () => {
   const closeFreeModal = () => {
     if (freeing) return;
     setFreeModalOpen(false);
-    setFreeTarget(null);
-    setFreeDebts(null);
-    setFreeError('');
   };
 
   const confirmFreeBed = async () => {
     if (!freeTarget?.bed) return;
     setFreeing(true);
-    setFreeError('');
+    setFreeError("");
 
     try {
-      const token = localStorage.getItem('hospital_access');
+      const token = localStorage.getItem("hospital_access");
       const res = await fetch(`${api}/beds/${freeTarget.bed.id}/free/`, {
-        method: 'POST',
+        method: "POST",
         headers: {
           ...authHeaders(token),
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
       });
 
@@ -429,258 +445,233 @@ const NurseRooms = () => {
     0,
   );
 
-  const filteredPatients = patients.filter(p =>
-    `${p.last_name} ${p.first_name} ${p.middle_name || ''}`.toLowerCase().includes(patientSearch.toLowerCase())
+  const filteredPatients = patients.filter((p) =>
+    `${p.last_name} ${p.first_name} ${p.middle_name || ""}`
+      .toLowerCase()
+      .includes(patientSearch.toLowerCase()),
   );
 
-  const selectedTemplateObj = templates.find(t => t.id === Number(selectedTemplateId));
+  const selectedTemplateObj = templates.find(
+    (t) => t.id === Number(selectedTemplateId),
+  );
 
   return (
     <div className={styles.wrapper}>
+      <Modal isOpen={assignModalOpen} onClose={closeAssignModal}>
+        <div className={styles.sideModal}>
+          <h3 className={styles.sideTitle}>
+            <i className="bi bi-hospital"></i> Yotoqqa bemor biriktirish
+          </h3>
+          <p className={styles.sideSub}>
+            {selectedRoom?.number}-xona, {bedLabel(selectedBed?.name)}
+          </p>
 
-      {/* ============================================ */}
-      {/* MODAL: YOTOQNI TO'LDIRISH */}
-      {/* ============================================ */}
-      {assignModalOpen && (
-        <div className={styles.modalOverlay} onClick={closeAssignModal}>
-          <div className={styles.modalContent} onClick={e => e.stopPropagation()} style={{ maxWidth: '550px', textAlign: 'left', padding: '24px' }}>
-            <h3 style={{ marginBottom: '16px', color: '#0e1b33' }}>
-              <i className="bi bi-hospital"></i> Yotoqqa bemor biriktirish
-            </h3>
-            <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '20px' }}>
-              {selectedRoom?.number}-xona, {bedLabel(selectedBed?.name)}
+          {assignError && <div className={styles.errorBox}>{assignError}</div>}
+
+          {/* 1. Bemor tanlash */}
+          <div className={styles.field}>
+            <label>1. Bemorni tanlang *</label>
+            <input
+              type="text"
+              className={styles.textInput}
+              placeholder="Ism yoki familiya bo'yicha qidirish..."
+              value={patientSearch}
+              onChange={(e) => setPatientSearch(e.target.value)}
+            />
+
+            <div className={styles.patientList}>
+              {patientsLoading ? (
+                <div className={styles.listInfo}>Yuklanmoqda...</div>
+              ) : filteredPatients.length === 0 ? (
+                <div className={styles.listInfo}>Bemor topilmadi</div>
+              ) : (
+                filteredPatients.map((p) => (
+                  <div
+                    key={p.id}
+                    onClick={() => setSelectedPatientId(p.id)}
+                    className={`${styles.patientItem} ${
+                      selectedPatientId === p.id ? styles.patientActive : ""
+                    }`}
+                  >
+                    <strong>
+                      {p.last_name} {p.first_name}
+                    </strong>
+                    <span>{p.phone || p.contact_number}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+
+          {/* 2. Shablon — ixtiyoriy */}
+          <div className={styles.field}>
+            <label>
+              2. Davolash shablonini tanlang
+              <em>(ixtiyoriy)</em>
+            </label>
+
+            <Select
+              isDisabled={templatesLoading}
+              isClearable
+              isSearchable
+              placeholder={
+                templatesLoading
+                  ? "Yuklanmoqda..."
+                  : "Shablonni tanlang yoki o'tkazib yuboring..."
+              }
+              options={templates.map((t) => ({
+                value: t.id,
+                label: `${t.name} (Tashxis: ${t.diagnosis})`,
+              }))}
+              value={
+                selectedTemplateId
+                  ? {
+                      value: selectedTemplateId,
+                      label: templates.find(
+                        (t) => t.id === Number(selectedTemplateId),
+                      )?.name,
+                    }
+                  : null
+              }
+              onChange={(selected) =>
+                setSelectedTemplateId(selected ? selected.value : "")
+              }
+              noOptionsMessage={() => "Shablonlar topilmadi"}
+              styles={SERVICE_SELECT_STYLES}
+            />
+
+            <span className={styles.hint}>
+              Agar shablon tanlansa — davolash rejasi yaratiladi. Tanlanmasa —
+              faqat yotoqqa biriktiriladi.
+            </span>
+          </div>
+
+          {selectedTemplateObj && (
+            <div className={styles.doctorBox}>
+              <i className="bi bi-person-badge"></i> Mas'ul shifokor:{" "}
+              {selectedTemplateObj.created_by_name || "Shifokor aniqlanmadi"}
+            </div>
+          )}
+
+          <div className={styles.field}>
+            <label>Qo'shimcha izoh</label>
+            <textarea
+              rows={2}
+              className={styles.textInput}
+              value={assignNote}
+              onChange={(e) => setAssignNote(e.target.value)}
+              placeholder="Masalan: Shoshilinch yotqizildi..."
+            />
+          </div>
+
+          <div className={styles.sideActions}>
+            <button
+              type="button"
+              className={styles.btnCancel}
+              onClick={closeAssignModal}
+            >
+              Bekor qilish
+            </button>
+            <button
+              type="button"
+              className={styles.btnPrimary}
+              onClick={handleAssignBed}
+              disabled={isAssigning}
+            >
+              {isAssigning ? "Biriktirilmoqda..." : "Biriktirish"}
+            </button>
+          </div>
+        </div>
+      </Modal>
+      <Modal isOpen={freeModalOpen} onClose={closeFreeModal}>
+        <div className={styles.sideModal}>
+          <h3 className={styles.sideTitle}>
+            <i className="bi bi-door-open"></i> Yotoqni bo'shatish
+          </h3>
+
+          {freeTarget && (
+            <p className={styles.sideSub}>
+              {freeTarget.room?.number}-xona, {bedLabel(freeTarget.bed?.name)}
+              {freeDebts?.patient && (
+                <>
+                  {" "}
+                  — <strong>{freeDebts.patient.full_name}</strong>
+                </>
+              )}
             </p>
+          )}
 
-            {assignError && (
-              <div style={{ padding: '10px', background: '#fef2f2', color: '#dc2626', borderRadius: '8px', marginBottom: '16px', fontSize: '0.85rem' }}>
-                {assignError}
-              </div>
-            )}
-
-            {/* 1. Bemor tanlash */}
-            <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '0.9rem' }}>
-                1. Bemorni tanlang *
-              </label>
-              <input
-                type="text"
-                placeholder="Ism yoki familiya bo'yicha qidirish..."
-                value={patientSearch}
-                onChange={e => setPatientSearch(e.target.value)}
-                style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '8px', marginBottom: '8px' }}
-              />
-
-              <div style={{ maxHeight: '120px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
-                {patientsLoading ? (
-                  <div style={{ padding: '10px', textAlign: 'center', color: '#64748b' }}>Yuklanmoqda...</div>
-                ) : filteredPatients.length === 0 ? (
-                  <div style={{ padding: '10px', textAlign: 'center', color: '#64748b' }}>Bemor topilmadi</div>
-                ) : (
-                  filteredPatients.map(p => (
-                    <div
-                      key={p.id}
-                      onClick={() => setSelectedPatientId(p.id)}
-                      style={{
-                        padding: '10px',
-                        cursor: 'pointer',
-                        borderBottom: '1px solid #f1f5f9',
-                        backgroundColor: selectedPatientId === p.id ? '#eff6ff' : 'transparent',
-                        color: selectedPatientId === p.id ? '#2563eb' : '#334155'
-                      }}
-                    >
-                      <strong>{p.last_name} {p.first_name}</strong>
-                      <span style={{ fontSize: '0.8rem', color: '#94a3b8', marginLeft: '8px' }}>
-                        {p.phone || p.contact_number}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
+          {freeDebtsLoading && (
+            <div className={styles.listInfo}>
+              <i className="bi bi-arrow-repeat"></i> Qarzlar yuklanmoqda...
             </div>
+          )}
 
-            {/* 2. Shablon tanlash — IXTIYORIY */}
-            <div style={{ marginBottom: '16px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '0.9rem' }}>
-                2. Davolash shablonini tanlang
-                <span style={{ fontWeight: 400, color: '#94a3b8', marginLeft: 6 }}>(ixtiyoriy)</span>
-              </label>
+          {freeError && <div className={styles.errorBox}>{freeError}</div>}
 
-              <Select
-                isDisabled={templatesLoading}
-                isClearable
-                placeholder={templatesLoading ? "Yuklanmoqda..." : "Shablonni tanlang yoki o'tkazib yuboring..."}
-                isSearchable
-                options={templates.map(t => ({
-                  value: t.id,
-                  label: `${t.name} (Tashxis: ${t.diagnosis})`
-                }))}
-                value={
-                  selectedTemplateId
-                    ? {
-                        value: selectedTemplateId,
-                        label: templates.find(t => t.id === Number(selectedTemplateId))?.name
-                      }
-                    : null
-                }
-                onChange={(selected) => setSelectedTemplateId(selected ? selected.value : "")}
-                noOptionsMessage={() => "Shablonlar topilmadi"}
-                styles={SERVICE_SELECT_STYLES}
-              />
-
-              <span style={{ display: 'block', fontSize: '0.75rem', color: '#64748b', marginTop: '4px' }}>
-                Agar shablon tanlansa — davolash rejasi yaratiladi. Tanlanmasa — faqat yotoqqa biriktiriladi.
-              </span>
+          {freeDebts && !freeDebts.has_debt && (
+            <div className={styles.okBox}>
+              <i className="bi bi-check-circle-fill"></i>
+              Bemorning qarzi yo'q. Yotoqni bo'shatish mumkin.
             </div>
+          )}
 
-            {selectedTemplateObj && (
-              <div style={{ marginBottom: '16px', padding: '12px', backgroundColor: '#f0fdf4', borderRadius: '8px', border: '1px solid #bbf7d0' }}>
-                <p style={{ margin: 0, fontSize: '0.85rem', color: '#166534', fontWeight: '600' }}>
-                  <i className="bi bi-person-badge"></i> Mas'ul shifokor: {selectedTemplateObj.created_by_name || 'Shifokor aniqlanmadi'}
+          {freeDebts && freeDebts.has_debt && (
+            <>
+              <div className={styles.debtBox}>
+                <p>
+                  <i className="bi bi-exclamation-triangle-fill"></i> Jami qarz:{" "}
+                  {freeDebts.total_debt} so'm
                 </p>
+                <small>
+                  Yotoqni bo'shatishdan oldin barcha to'lovlar amalga
+                  oshirilishi shart.
+                </small>
               </div>
-            )}
 
-            <div style={{ marginBottom: '24px' }}>
-              <label style={{ display: 'block', marginBottom: '8px', fontWeight: '600', fontSize: '0.9rem' }}>
-                Qo'shimcha izoh
-              </label>
-              <textarea
-                rows={2}
-                value={assignNote}
-                onChange={e => setAssignNote(e.target.value)}
-                placeholder="Masalan: Shoshilinch yotqizildi..."
-                style={{ width: '100%', padding: '10px', border: '1px solid #cbd5e1', borderRadius: '8px', resize: 'none' }}
-              />
-            </div>
-
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button
-                onClick={closeAssignModal}
-                style={{ padding: '10px 20px', background: '#f1f5f9', color: '#475569', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '500' }}
-              >
-                Bekor qilish
-              </button>
-              <button
-                onClick={handleAssignBed}
-                disabled={isAssigning}
-                style={{ padding: '10px 20px', background: '#0e1b33', color: '#fff', border: 'none', borderRadius: '8px', cursor: isAssigning ? 'not-allowed' : 'pointer', fontWeight: '500', opacity: isAssigning ? 0.7 : 1 }}
-              >
-                {isAssigning ? 'Biriktirilmoqda...' : 'Biriktirish'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ============================================ */}
-      {/* MODAL: YOTOQNI BO'SHATISH */}
-      {/* ============================================ */}
-      {freeModalOpen && (
-        <div className={styles.modalOverlay} onClick={closeFreeModal}>
-          <div className={styles.modalContent} onClick={e => e.stopPropagation()} style={{ maxWidth: '600px', textAlign: 'left', padding: '24px' }}>
-            <h3 style={{ marginBottom: '16px', color: '#0e1b33' }}>
-              <i className="bi bi-door-open"></i> Yotoqni bo'shatish
-            </h3>
-
-            {freeTarget && (
-              <p style={{ color: '#64748b', fontSize: '0.9rem', marginBottom: '20px' }}>
-                {freeTarget.room?.number}-xona, {bedLabel(freeTarget.bed?.name)}
-                {freeDebts?.patient && (
-                  <> — <strong>{freeDebts.patient.full_name}</strong></>
-                )}
-              </p>
-            )}
-
-            {freeDebtsLoading && (
-              <div style={{ padding: '20px', textAlign: 'center', color: '#64748b' }}>
-                <i className="bi bi-arrow-repeat"></i> Qarzlar yuklanmoqda...
-              </div>
-            )}
-
-            {freeError && (
-              <div style={{ padding: '10px', background: '#fef2f2', color: '#dc2626', borderRadius: '8px', marginBottom: '16px', fontSize: '0.85rem' }}>
-                {freeError}
-              </div>
-            )}
-
-            {freeDebts && !freeDebts.has_debt && (
-              <div style={{ padding: '16px', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '10px', marginBottom: '16px' }}>
-                <p style={{ margin: 0, color: '#166534', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                  <i className="bi bi-check-circle-fill"></i>
-                  Bemorning qarzi yo'q. Yotoqni bo'shatish mumkin.
-                </p>
-              </div>
-            )}
-
-            {freeDebts && freeDebts.has_debt && (
-              <>
-                <div style={{ padding: '14px', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: '10px', marginBottom: '16px' }}>
-                  <p style={{ margin: 0, color: '#991b1b', fontWeight: '700', fontSize: '1.05rem' }}>
-                    <i className="bi bi-exclamation-triangle-fill"></i>{' '}
-                    Jami qarz: {freeDebts.total_debt} so'm
-                  </p>
-                  <p style={{ margin: '6px 0 0', color: '#dc2626', fontSize: '0.85rem' }}>
-                    Yotoqni bo'shatishdan oldin barcha to'lovlar amalga oshirilishi shart.
-                  </p>
-                </div>
-
-                <div style={{ maxHeight: '300px', overflowY: 'auto', border: '1px solid #e2e8f0', borderRadius: '10px', marginBottom: '16px' }}>
-                  {freeDebts.debts.map((d, idx) => (
-                    <div key={`${d.type}-${d.id}`} style={{
-                      padding: '12px 14px',
-                      borderBottom: idx < freeDebts.debts.length - 1 ? '1px solid #f1f5f9' : 'none',
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: '10px',
-                    }}>
-                      <div>
-                        <p style={{ margin: 0, fontWeight: '600', color: '#1b3050', fontSize: '0.9rem' }}>
-                          {d.title}
-                        </p>
-                        {d.description && (
-                          <p style={{ margin: '2px 0 0', fontSize: '0.8rem', color: '#94a3b8' }}>
-                            {d.description}
-                          </p>
-                        )}
-                      </div>
-                      <span style={{ fontWeight: '700', color: '#dc2626', whiteSpace: 'nowrap' }}>
-                        {d.amount} so'm
-                      </span>
+              <div className={styles.debtList}>
+                {freeDebts.debts.map((d) => (
+                  <div key={`${d.type}-${d.id}`} className={styles.debtItem}>
+                    <div>
+                      <p>{d.title}</p>
+                      {d.description && <small>{d.description}</small>}
                     </div>
-                  ))}
-                </div>
-              </>
-            )}
+                    <span>{d.amount} so'm</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
 
-            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button
-                onClick={closeFreeModal}
-                disabled={freeing}
-                style={{ padding: '10px 20px', background: '#f1f5f9', color: '#475569', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: '500' }}
-              >
-                Bekor qilish
-              </button>
-              <button
-                onClick={confirmFreeBed}
-                disabled={freeing || !freeDebts || freeDebts.has_debt}
-                style={{
-                  padding: '10px 20px',
-                  background: (!freeDebts || freeDebts.has_debt) ? '#cbd5e1' : '#dc2626',
-                  color: '#fff',
-                  border: 'none',
-                  borderRadius: '8px',
-                  cursor: (freeing || !freeDebts || freeDebts.has_debt) ? 'not-allowed' : 'pointer',
-                  fontWeight: '500',
-                  opacity: (freeing || !freeDebts || freeDebts.has_debt) ? 0.7 : 1,
-                }}
-              >
-                {freeing ? "Bo'shatilmoqda..." : "Bo'shatish"}
-              </button>
-            </div>
+          <div className={styles.sideActions}>
+            <button
+              type="button"
+              className={styles.btnCancel}
+              onClick={closeFreeModal}
+              disabled={freeing}
+            >
+              Bekor qilish
+            </button>
+            <button
+              type="button"
+              className={styles.btnDanger}
+              onClick={confirmFreeBed}
+              disabled={freeing || !freeDebts || freeDebts.has_debt}
+            >
+              {freeing ? "Bo'shatilmoqda..." : "Bo'shatish"}
+            </button>
           </div>
+          {freeDebts && (
+            <button
+              type="button"
+              className={styles.printBtn}
+              onClick={() => printDebt(freeDebts)}
+            >
+              <i className="bi bi-printer"></i> Chek chop etish
+            </button>
+          )}
         </div>
-      )}
+      </Modal>
 
       <div className={styles.header}>
         <div>
@@ -787,7 +778,9 @@ const NurseRooms = () => {
                     <div key={room.id} className={styles.roomCard}>
                       <div
                         className={styles.roomCardHeader}
-                        onClick={() => setExpandedRoomId(isExpanded ? null : room.id)}
+                        onClick={() =>
+                          setExpandedRoomId(isExpanded ? null : room.id)
+                        }
                       >
                         <div className={styles.roomInfo}>
                           <span className={styles.roomNumber}>
@@ -870,7 +863,7 @@ const NurseRooms = () => {
                               <span>
                                 {formatSum(
                                   Number(room.price_per_day) *
-                                  getDaysForRoom(room.id),
+                                    getDaysForRoom(room.id),
                                 )}{" "}
                                 so'm
                                 <em>
@@ -905,9 +898,13 @@ const NurseRooms = () => {
                                   <td>{bedLabel(bed.name)}</td>
                                   <td>
                                     {bed.is_occupied ? (
-                                      <span className={styles.occupied}>Band</span>
+                                      <span className={styles.occupied}>
+                                        Band
+                                      </span>
                                     ) : (
-                                      <span className={styles.freeStatus}>Bo'sh</span>
+                                      <span className={styles.freeStatus}>
+                                        Bo'sh
+                                      </span>
                                     )}
                                   </td>
                                   <td>
@@ -916,34 +913,59 @@ const NurseRooms = () => {
                                       : "-"}
                                   </td>
                                   <td>
-                                    {bed.assignment?.assigned_by?.full_name || "-"}
+                                    {bed.assignment?.assigned_by?.full_name ||
+                                      "-"}
                                   </td>
                                   <td>
                                     {bed.is_occupied ? (
                                       <button
                                         type="button"
-                                        onClick={(e) => openFreeModal(room, bed, e)}
+                                        onClick={(e) =>
+                                          openFreeModal(room, bed, e)
+                                        }
                                         style={{
-                                          display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px",
-                                          padding: "6px 12px", borderRadius: "8px", fontSize: "0.8rem", fontWeight: "600",
-                                          border: "1px solid #fca5a5", backgroundColor: "#fef2f2", color: "#dc2626",
-                                          width: "110px", cursor: "pointer"
+                                          display: "inline-flex",
+                                          alignItems: "center",
+                                          justifyContent: "center",
+                                          gap: "6px",
+                                          padding: "6px 12px",
+                                          borderRadius: "8px",
+                                          fontSize: "0.8rem",
+                                          fontWeight: "600",
+                                          border: "1px solid #fca5a5",
+                                          backgroundColor: "#fef2f2",
+                                          color: "#dc2626",
+                                          width: "110px",
+                                          cursor: "pointer",
                                         }}
                                       >
-                                        <i className="bi bi-door-open"></i> Bo'shatish
+                                        <i className="bi bi-door-open"></i>{" "}
+                                        Bo'shatish
                                       </button>
                                     ) : (
                                       <button
                                         type="button"
-                                        onClick={(e) => openAssignModal(room, bed, e)}
+                                        onClick={(e) =>
+                                          openAssignModal(room, bed, e)
+                                        }
                                         style={{
-                                          display: "inline-flex", alignItems: "center", justifyContent: "center", gap: "6px",
-                                          padding: "6px 12px", borderRadius: "8px", fontSize: "0.8rem", fontWeight: "600",
-                                          border: "1px solid #86efac", backgroundColor: "#f0fdf4", color: "#16a34a",
-                                          width: "110px", cursor: "pointer"
+                                          display: "inline-flex",
+                                          alignItems: "center",
+                                          justifyContent: "center",
+                                          gap: "6px",
+                                          padding: "6px 12px",
+                                          borderRadius: "8px",
+                                          fontSize: "0.8rem",
+                                          fontWeight: "600",
+                                          border: "1px solid #86efac",
+                                          backgroundColor: "#f0fdf4",
+                                          color: "#16a34a",
+                                          width: "110px",
+                                          cursor: "pointer",
                                         }}
                                       >
-                                        <i className="bi bi-person-plus"></i> To'ldirish
+                                        <i className="bi bi-person-plus"></i>{" "}
+                                        To'ldirish
                                       </button>
                                     )}
                                   </td>

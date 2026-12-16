@@ -490,10 +490,7 @@ const DoctorWaitingPatientTreatmentDetail = () => {
     );
 
   const addDay = () =>
-    setPlanDays((prev) => [
-      ...prev,
-      { id: nextId(), items: [makeEmptyItem(nextId)], note: "" },
-    ]);
+    setPlanDays((prev) => [...prev, { id: nextId(), items: [], note: "" }]);
   const removeDay = (dayId) =>
     setPlanDays((prev) => prev.filter((d) => d.id !== dayId));
   const addItem = (dayId) =>
@@ -723,35 +720,20 @@ const DoctorWaitingPatientTreatmentDetail = () => {
         setPlanError("Kunlar soni to'g'ri kiritilishi shart");
         return;
       }
-      const filledItems = sameItems.filter(isItemFilled);
-      if (filledItems.length === 0) {
-        setPlanError("Kamida 1 ta band (dori/muolaja) kiritilishi shart");
-        return;
-      }
-      const dayPrice = calculateDayPrice(filledItems);
 
       daysPayload = Array.from({ length: count }, (_, i) => ({
         day_number: i + 1,
         note: sameNote,
-        price: dayPrice,
-        items: filledItems.map(mapItemForPayload),
-        medicines: filledItems.map((it) => ({
-          medicine: it.servicePriceId || null,
-          quantity: it.quantity || 1,
-        })),
+        price: 0,
+        items: [],
+        medicines: [],
       }));
     } else {
       if (planDays.length === 0) {
         setPlanError("Kamida 1 kun qo'shilishi shart");
         return;
       }
-      const hasEmptyDay = planDays.some((d) =>
-        d.items.every((it) => !isItemFilled(it)),
-      );
-      if (hasEmptyDay) {
-        setPlanError("Har bir kunda kamida 1 ta band bo'lishi shart");
-        return;
-      }
+
       daysPayload = planDays.map((d, index) => {
         const filledItems = d.items.filter(isItemFilled);
 
@@ -1537,7 +1519,7 @@ const DoctorWaitingPatientTreatmentDetail = () => {
             </span>
           </div>
 
-          <div className={s.ItemsList}>
+          {/* <div className={s.ItemsList}>
             <label className={s.ItemsLabel}>Kunlik tartib</label>
             {renderItemsHeader()}
             {sameItems.map((item, index) =>
@@ -1561,7 +1543,7 @@ const DoctorWaitingPatientTreatmentDetail = () => {
             >
               <i className="bi bi-plus"></i> Necha mahal dori/muolaja qo'shish
             </button>
-          </div>
+          </div> */}
 
           <div className={s.Field}>
             <label>Umumiy izoh (ixtiyoriy)</label>
@@ -1606,7 +1588,7 @@ const DoctorWaitingPatientTreatmentDetail = () => {
                   )}
                 </div>
 
-                <div className={s.ItemsList}>
+                {/* <div className={s.ItemsList}>
                   {renderItemsHeader()}
                   {day.items.map((item, index) =>
                     renderItemRow(
@@ -1630,7 +1612,7 @@ const DoctorWaitingPatientTreatmentDetail = () => {
                     <i className="bi bi-plus"></i> Necha mahal dori/muolaja
                     qo'shish
                   </button>
-                </div>
+                </div> */}
 
                 <textarea
                   className={s.DayNote}

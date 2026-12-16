@@ -131,6 +131,144 @@
     color: #1b3050;
 }
 
+.QueueBar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: #fff;
+    border: 1px solid #eee;
+    border-radius: 14px;
+    padding: 12px 16px;
+}
+
+.QueueLast {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: #eaf0f7;
+    color: #1b3050;
+    border-radius: 10px;
+    padding: 8px 16px;
+
+    span {
+        font-size: 14px;
+        color: #4a7bb5;
+    }
+
+    b {
+        font-size: 22px;
+        font-weight: 700;
+        min-width: 24px;
+        text-align: center;
+    }
+}
+
+.QueueActions,
+.ReceiptActions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.QueueBtn,
+.QueueClearBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+.QueueBtn {
+    background: #1a73e8;
+    color: #fff;
+}
+
+.QueueClearBtn {
+    background: #fdecea;
+    color: #d93025;
+}
+
+.QueueClearBtn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.ReceiptModal {
+    padding: 40px 24px 24px;
+    text-align: center;
+
+    h2 {
+        margin-bottom: 10px;
+    }
+}
+
+.BigNumber {
+    font-size: 96px;
+    font-weight: 700;
+    line-height: 1.1;
+    margin: 10px 0;
+}
+
+.ReceiptDoctor {
+    color: #555;
+    margin-bottom: 20px;
+}
+
+.ReceiptActions {
+    justify-content: center;
+}
+
+.ConfirmModal {
+    padding: 60px 24px 24px;
+    text-align: center;
+
+    h2 {
+        margin-bottom: 10px;
+        color: #1b3050;
+    }
+
+    p {
+        color: #555;
+        margin-bottom: 24px;
+        line-height: 1.5;
+    }
+}
+
+.ConfirmIcon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    background: #fdecea;
+    color: #d93025;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    i {
+        font-size: 28px;
+    }
+}
+
+.CancelBtn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    cursor: pointer;
+    background: #f4f4f4;
+    color: #1b3050;
+
+    &:hover {
+        background: #e5e5e5;
+    }
+}
+
 @media (max-width: 900px) {
     .ServicesGrid {
         grid-template-columns: repeat(2, 1fr);

@@ -286,6 +286,7 @@ $success-bg: rgba(14, 27, 51, 0.06);
 
         /* raqam ustidagi standart spinner strelkalarini olib tashlash */
         -moz-appearance: textfield;
+
         &::-webkit-outer-spin-button,
         &::-webkit-inner-spin-button {
             -webkit-appearance: none;
@@ -414,7 +415,9 @@ $success-bg: rgba(14, 27, 51, 0.06);
         gap: 8px;
         margin: 0;
 
-        i { color: #4a7bb5; }
+        i {
+            color: #4a7bb5;
+        }
     }
 }
 
@@ -445,172 +448,329 @@ $success-bg: rgba(14, 27, 51, 0.06);
 
 
 .bedTable {
-  width: 100%;
-  border-collapse: collapse;
-  margin-top: 16px;
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
 
-  th {
-    text-align: left;
-    padding: 12px 16px;
-    color: #64748b;
-    font-size: 0.85rem;
-    font-weight: 500;
-    border-bottom: 1px solid #e2e8f0;
-    background-color: transparent;
-  }
+    th {
+        text-align: left;
+        padding: 12px 16px;
+        color: #64748b;
+        font-size: 0.85rem;
+        font-weight: 500;
+        border-bottom: 1px solid #e2e8f0;
+        background-color: transparent;
+    }
 
-  td {
-    padding: 12px 16px;
-    font-size: 0.9rem;
-    color: #334155;
-    border-bottom: 1px solid #f1f5f9;
-    vertical-align: middle;
-  }
+    td {
+        padding: 12px 16px;
+        font-size: 0.9rem;
+        color: #334155;
+        border-bottom: 1px solid #f1f5f9;
+        vertical-align: middle;
+    }
 
-  tr:last-child td {
-    border-bottom: none;
-  }
+    tr:last-child td {
+        border-bottom: none;
+    }
 
-  /* Holat yozuvlari (Band / Bo'sh) */
-  .occupied {
-    color: #ef4444;
-    font-weight: 600;
-  }
-  
-  .freeStatus {
-    color: #22c55e;
-    font-weight: 600;
-  }
+    /* Holat yozuvlari (Band / Bo'sh) */
+    .occupied {
+        color: #ef4444;
+        font-weight: 600;
+    }
+
+    .freeStatus {
+        color: #22c55e;
+        font-weight: 600;
+    }
 }
 
 /* Aylanuvchi ikonka animatsiyasi */
 @keyframes spin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
 }
 
-
-/* --- CHIROYLI MODAL STILLARI --- */
-.modalOverlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(15, 23, 42, 0.6); /* To'q ko'kish fon */
-  backdrop-filter: blur(3px); /* Orqa fonni xiralashtirish */
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 9999;
-  animation: fadeIn 0.2s ease-out;
+.sideModal {
+    padding: 60px 24px 24px;
+    text-align: left;
 }
 
-.modalContent {
-  background: #ffffff;
-  border-radius: 16px;
-  padding: 24px;
-  width: 100%;
-  max-width: 400px;
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  animation: slideUp 0.3s ease-out;
+.sideTitle {
+    margin: 0 0 6px;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0e1b33;
+    display: flex;
+    align-items: center;
+    gap: 8px;
 }
 
-.modalIcon {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 28px;
-  margin-bottom: 16px;
+.sideSub {
+    margin: 0 0 20px;
+    font-size: 14px;
+    color: #64748b;
 }
 
-.iconDanger {
-  background-color: #fee2e2;
-  color: #ef4444;
+.field {
+    margin-bottom: 16px;
+
+    label {
+        display: block;
+        margin-bottom: 8px;
+        font-weight: 600;
+        font-size: 14px;
+        color: #1b3050;
+
+        em {
+            font-style: normal;
+            font-weight: 400;
+            color: #94a3b8;
+            margin-left: 6px;
+        }
+    }
 }
 
-.iconSuccess {
-  background-color: #dcfce7;
-  color: #22c55e;
+.textInput {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    resize: none;
+    outline: none;
+
+    &:focus {
+        border-color: #4a7bb5;
+    }
 }
 
-.iconInfo {
-  background-color: #e0f2fe;
-  color: #0284c7;
+.patientList {
+    margin-top: 8px;
+    max-height: 160px;
+    overflow-y: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
 }
 
-.modalTitle {
-  font-size: 1.25rem;
-  font-weight: 600;
-  color: #1e293b;
-  margin: 0 0 8px 0;
+.patientItem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f5f9;
+    color: #334155;
+
+    span {
+        font-size: 12px;
+        color: #94a3b8;
+    }
+
+    &:last-child {
+        border-bottom: none;
+    }
+
+    &:hover {
+        background: #f8fafc;
+    }
 }
 
-.modalMessage {
-  font-size: 0.95rem;
-  color: #64748b;
-  margin: 0 0 24px 0;
-  line-height: 1.5;
+.patientActive {
+    background: #eff6ff !important;
+    color: #2563eb;
 }
 
-.modalActions {
-  display: flex;
-  gap: 12px;
-  width: 100%;
+.listInfo {
+    padding: 12px;
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.hint {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.doctorBox {
+    margin-bottom: 16px;
+    padding: 12px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 8px;
+    color: #166534;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.errorBox {
+    margin-bottom: 16px;
+    padding: 10px 12px;
+    background: #fef2f2;
+    color: #dc2626;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.okBox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    padding: 14px 16px;
+    background: #f0fdf4;
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    color: #166534;
+    font-weight: 600;
+}
+
+.debtBox {
+    margin-bottom: 16px;
+    padding: 14px;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 10px;
+
+    p {
+        margin: 0;
+        color: #991b1b;
+        font-weight: 700;
+        font-size: 16px;
+    }
+
+    small {
+        display: block;
+        margin-top: 6px;
+        color: #dc2626;
+        font-size: 13px;
+    }
+}
+
+.debtList {
+    max-height: 300px;
+    overflow-y: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    margin-bottom: 16px;
+}
+
+.debtItem {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border-bottom: 1px solid #f1f5f9;
+
+    &:last-child {
+        border-bottom: none;
+    }
+
+    p {
+        margin: 0;
+        font-weight: 600;
+        font-size: 14px;
+        color: #1b3050;
+    }
+
+    small {
+        display: block;
+        margin-top: 2px;
+        font-size: 12px;
+        color: #94a3b8;
+    }
+
+    span {
+        font-weight: 700;
+        color: #dc2626;
+        white-space: nowrap;
+    }
+}
+
+.sideActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+    margin-top: 8px;
 }
 
 .btnCancel,
-.btnConfirm {
-  flex: 1;
-  padding: 10px 16px;
-  border-radius: 8px;
-  font-size: 0.95rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: 1px solid transparent;
+.btnPrimary,
+.btnDanger {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s;
+
+    &:disabled {
+        opacity: 0.6;
+        cursor: not-allowed;
+    }
 }
 
 .btnCancel {
-  background-color: #f1f5f9;
-  color: #475569;
-  border-color: #e2e8f0;
+    background: #f1f5f9;
+    color: #475569;
 
-  &:hover {
-    background-color: #e2e8f0;
-  }
+    &:hover:not(:disabled) {
+        background: #e2e8f0;
+    }
 }
 
-.btnConfirm {
-  background-color: #3b82f6;
-  color: #ffffff;
+.btnPrimary {
+    background: #0e1b33;
+    color: #fff;
 
-  &:hover {
-    background-color: #2563eb;
-  }
+    &:hover:not(:disabled) {
+        background: #16264a;
+    }
 }
 
-.btnConfirmDanger {
-  background-color: #ef4444;
+.btnDanger {
+    background: #dc2626;
+    color: #fff;
 
-  &:hover {
-    background-color: #dc2626;
-  }
+    &:hover:not(:disabled) {
+        background: #b91c1c;
+    }
+
+    &:disabled {
+        background: #cbd5e1;
+    }
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
+.printBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 12px;
+    padding: 11px 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    color: #0e1b33;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s;
 
-@keyframes slideUp {
-  from { transform: translateY(20px); opacity: 0; }
-  to { transform: translateY(0); opacity: 1; }
+    &:hover {
+        background: #f1f5f9;
+    }
 }
