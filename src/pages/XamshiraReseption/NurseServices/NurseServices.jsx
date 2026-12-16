@@ -214,7 +214,14 @@ const NurseServices = () => {
               <button
                 type="button"
                 className={s.QueueBtn}
-                onClick={() => printQueue(ticket.number)}
+                onClick={() =>
+                  printQueue({
+                    number: ticket.number,
+                    doctorName: doctor?.full_name,
+                    specialty: doctor?.specialty,
+                    serviceName: ticket.serviceName,
+                  })
+                }
               >
                 <i className="bi bi-printer"></i> Chop etish
               </button>
