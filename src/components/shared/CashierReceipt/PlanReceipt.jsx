@@ -1,39 +1,41 @@
-import React from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { QRCodeSVG } from 'qrcode.react';
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { QRCodeSVG } from "qrcode.react";
 
-const pad = (n) => String(n).padStart(2, '0');
+const pad = (n) => String(n).padStart(2, "0");
 
 const formatPrinted = (iso) => {
-    const d = iso ? new Date(iso) : new Date();
-    return (
-        `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}  ` +
-        `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`
-    );
+  const d = iso ? new Date(iso) : new Date();
+  return (
+    `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}  ` +
+    `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}`
+  );
 };
 
 const formatShort = (iso) => {
-    if (!iso) return '';
-    const d = new Date(iso);
-    return (
-        `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ` +
-        `${pad(d.getHours())}:${pad(d.getMinutes())}`
-    );
+  if (!iso) return "";
+  const d = new Date(iso);
+  return (
+    `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ` +
+    `${pad(d.getHours())}:${pad(d.getMinutes())}`
+  );
 };
 
 const formatBirth = (raw) => {
-    if (!raw) return '';
-    const m = String(raw).match(/^(\d{4})-(\d{2})-(\d{2})/);
-    return m ? `${m[3]}.${m[2]}.${m[1]}` : String(raw);
+  if (!raw) return "";
+  const m = String(raw).match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${m[3]}.${m[2]}.${m[1]}` : String(raw);
 };
 
 const money = (n) =>
-    Math.round(Number(n) || 0).toLocaleString('uz-UZ').replace(/\s/g, ' ');
+  Math.round(Number(n) || 0)
+    .toLocaleString("uz-UZ")
+    .replace(/\s/g, " ");
 
 const METHOD_LABEL = {
-    CASH: 'Naqd',
-    CARD: 'Karta',
-    TRANSFER: "O'tkazma",
+  CASH: "Naqd",
+  CARD: "Karta",
+  TRANSFER: "O'tkazma",
 };
 
 const PAPER_MM = 110;
@@ -72,142 +74,121 @@ p{margin:0}
 .rc-head{margin:.1em 0 .3em;font-weight:800;text-transform:uppercase;font-size:.95em}
 .rc-pay{margin:.4em 0}
 .rc-hr{border-top:.3mm dashed #000;margin:.5em 0}
-.rc-queue{
-  width:45%;
-  aspect-ratio:1/1;
-  margin:2em auto 0;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  text-align:center;
-}
-.rc-queue-label{font-size:.9em;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
-.rc-queue-num{font-size:6em;font-weight:900;line-height:1}
 .rc-qr{display:flex;justify-content:center;margin:.8em 0 .2em}
-.rc-qr{display:flex;justify-content:center;margin:2em 0 .2em}
 .rc-qr svg{width:45%;height:auto}
 .rc-site{text-align:center;margin:.15em 0;font-size:1.1em;font-weight:800}
 .rc-thanks{text-align:center;margin:.3em 0 0;font-weight:800}
 `;
 
 const ReceiptContent = ({ plan, cashier }) => {
-    const payments = plan.payments || [];
-    const lastPaidAt = payments.length ? payments[0]?.created_at : null;
+  const payments = plan.payments || [];
+  const lastPaidAt = payments.length ? payments[0]?.created_at : null;
 
-    return (
-        <div className="rc">
-            <div className="rc-sec">
-                <div className="rc-title">
-                    <div className="rc-title-big">American</div>
-                    <div className="rc-title-small">Orthopedic Center</div>
-                </div>
-                <p className="rc-id">— ID: {plan.id} —</p>
-
-                <div className="rc-row">
-                    <span>Vaqt:</span>
-                    <span>{formatPrinted(lastPaidAt)}</span>
-                </div>
-                <div className="rc-row">
-                    <span>Kassir:</span>
-                    <span>{cashier}</span>
-                </div>
-            </div>
-
-            <div className="rc-hr" />
-
-            <div className="rc-sec">
-                <p>Bemor:</p>
-                <p className="rc-patient">{plan.name}</p>
-                {plan.birthDate && (
-                    <div className="rc-row">
-                        <span>Tug'ilgan sana:</span>
-                        <span>{formatBirth(plan.birthDate)}</span>
-                    </div>
-                )}
-                {plan.careType && (
-                    <div className="rc-row">
-                        <span>Turi:</span>
-                        <span>{plan.careType}</span>
-                    </div>
-                )}
-                {plan.diagnosis && (
-                    <p className="rc-sub">Tashxis: {plan.diagnosis}</p>
-                )}
-            </div>
-
-            {payments.length > 0 && (
-                <>
-                    <div className="rc-hr" />
-                    <div className="rc-sec">
-                        <p className="rc-head">To'lovlar</p>
-                        {payments.map((h, i) => (
-                            <div key={h.id ?? i} className="rc-pay">
-                                <div className="rc-row">
-                                    <span>
-                                        {i + 1}. {formatShort(h.created_at)}
-                                    </span>
-                                    <span>= {money(h.amount)}</span>
-                                </div>
-                                <p className="rc-sub">
-                                    {METHOD_LABEL[h.payment_method] || h.payment_method}
-                                    {h.allocations?.length > 0 &&
-                                        ' · ' +
-                                        h.allocations
-                                            .map((a) => `${a.day_number}-kun`)
-                                            .join(', ')}
-                                </p>
-                            </div>
-                        ))}
-                    </div>
-                </>
-            )}
-
-            <div className="rc-hr" />
-
-            <div className="rc-sec">
-                <div className="rc-row">
-                    <span>To'lov uchun</span>
-                    <span>{money(plan.total)}</span>
-                </div>
-                <div className="rc-row">
-                    <span>To'langan</span>
-                    <span>{money(plan.paid)}</span>
-                </div>
-                <div className="rc-row">
-                    <span>Qarz</span>
-                    <span>{money(plan.remaining)}</span>
-                </div>
-            </div>
-
-            <div className="rc-hr" />
-
-            <div className="rc-sec">
-                {plan.queueNumber != null && (
-                    <div className="rc-queue">
-                        <span className="rc-queue-label">Navbat</span>
-                        <span className="rc-queue-num">{plan.queueNumber}</span>
-                    </div>
-                )}
-                <div className="rc-qr">
-                    <QRCodeSVG value="https://aoc.uz" size={300} />
-                </div>
-                <p className="rc-site">aoc.uz</p>
-                <p className="rc-thanks">Tashrifingiz uchun rahmat!</p>
-            </div>
+  return (
+    <div className="rc">
+      <div className="rc-sec">
+        <div className="rc-title">
+          <div className="rc-title-big">American</div>
+          <div className="rc-title-small">Orthopedic Center</div>
         </div>
-    );
+        <p className="rc-id">— ID: {plan.id} —</p>
+
+        <div className="rc-row">
+          <span>Vaqt:</span>
+          <span>{formatPrinted(lastPaidAt)}</span>
+        </div>
+        <div className="rc-row">
+          <span>Kassir:</span>
+          <span>{cashier}</span>
+        </div>
+      </div>
+
+      <div className="rc-hr" />
+
+      <div className="rc-sec">
+        <p>Bemor:</p>
+        <p className="rc-patient">{plan.name}</p>
+        {plan.birthDate && (
+          <div className="rc-row">
+            <span>Tug'ilgan sana:</span>
+            <span>{formatBirth(plan.birthDate)}</span>
+          </div>
+        )}
+        {plan.careType && (
+          <div className="rc-row">
+            <span>Turi:</span>
+            <span>{plan.careType}</span>
+          </div>
+        )}
+        {plan.diagnosis && <p className="rc-sub">Tashxis: {plan.diagnosis}</p>}
+      </div>
+
+      {payments.length > 0 && (
+        <>
+          <div className="rc-hr" />
+          <div className="rc-sec">
+            <p className="rc-head">To'lovlar</p>
+            {payments.map((h, i) => (
+              <div key={h.id ?? i} className="rc-pay">
+                <div className="rc-row">
+                  <span>
+                    {i + 1}. {formatShort(h.created_at)}
+                  </span>
+                  <span>= {money(h.amount)}</span>
+                </div>
+                <p className="rc-sub">
+                  {METHOD_LABEL[h.payment_method] || h.payment_method}
+                  {h.allocations?.length > 0 &&
+                    " · " +
+                      h.allocations
+                        .map((a) => `${a.day_number}-kun`)
+                        .join(", ")}
+                </p>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
+      <div className="rc-hr" />
+
+      <div className="rc-sec">
+        <div className="rc-row">
+          <span>To'lov uchun</span>
+          <span>{money(plan.total)}</span>
+        </div>
+        <div className="rc-row">
+          <span>To'langan</span>
+          <span>{money(plan.paid)}</span>
+        </div>
+        <div className="rc-row">
+          <span>Qarz</span>
+          <span>{money(plan.remaining)}</span>
+        </div>
+      </div>
+
+      <div className="rc-hr" />
+
+      <div className="rc-sec">
+        <div className="rc-qr">
+          <QRCodeSVG value="https://aoc.uz" size={300} />
+        </div>
+        <p className="rc-site">aoc.uz</p>
+        <p className="rc-thanks">Tashrifingiz uchun rahmat!</p>
+      </div>
+    </div>
+  );
 };
 
-export const printPlanReceipt = (plan, cashier = 'Kassa') => {
-    if (!plan) return;
+export const printPlanReceipt = (plan, cashier = "Kassa") => {
+  if (!plan) return;
 
-    document.getElementById('rc-print-frame')?.remove();
-    const body = renderToStaticMarkup(
-        <ReceiptContent plan={plan} cashier={cashier} />
-    );
+  document.getElementById("rc-print-frame")?.remove();
+  const body = renderToStaticMarkup(
+    <ReceiptContent plan={plan} cashier={cashier} />,
+  );
 
-    const html = `<!DOCTYPE html>
+  const html = `<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
@@ -230,51 +211,51 @@ ${RECEIPT_CSS}
 <body>${body}</body>
 </html>`;
 
-    const iframe = document.createElement('iframe');
-    iframe.id = 'rc-print-frame';
-    iframe.style.cssText = [
-        'position:fixed',
-        'right:0',
-        'bottom:0',
-        `width:${PAPER_MM}mm`,
-        'height:2000px',
-        'border:0',
-        'opacity:0',
-        'pointer-events:none',
-        'z-index:-1',
-    ].join(';');
-    document.body.appendChild(iframe);
+  const iframe = document.createElement("iframe");
+  iframe.id = "rc-print-frame";
+  iframe.style.cssText = [
+    "position:fixed",
+    "right:0",
+    "bottom:0",
+    `width:${PAPER_MM}mm`,
+    "height:2000px",
+    "border:0",
+    "opacity:0",
+    "pointer-events:none",
+    "z-index:-1",
+  ].join(";");
+  document.body.appendChild(iframe);
 
-    const win = iframe.contentWindow;
-    const doc = win.document;
-    doc.open();
-    doc.write(html);
-    doc.close();
+  const win = iframe.contentWindow;
+  const doc = win.document;
+  doc.open();
+  doc.write(html);
+  doc.close();
 
-    const remove = () => iframe.remove();
-    win.onafterprint = remove;
-    setTimeout(remove, 60000);
+  const remove = () => iframe.remove();
+  win.onafterprint = remove;
+  setTimeout(remove, 60000);
 
-    const go = () => {
-        try {
-            const rc = doc.querySelector('.rc');
-            if (rc) {
-                const hMm = Math.ceil(rc.getBoundingClientRect().height * 0.264583) + 4;
-                let styleEl = doc.getElementById('rc-dynamic-page');
-                if (!styleEl) {
-                    styleEl = doc.createElement('style');
-                    styleEl.id = 'rc-dynamic-page';
-                    doc.head.appendChild(styleEl);
-                }
-                styleEl.textContent = `@page { size: ${PAPER_MM}mm ${hMm}mm; margin: 0; }`;
-            }
-        } catch (e) {
-            // pass
+  const go = () => {
+    try {
+      const rc = doc.querySelector(".rc");
+      if (rc) {
+        const hMm = Math.ceil(rc.getBoundingClientRect().height * 0.264583) + 4;
+        let styleEl = doc.getElementById("rc-dynamic-page");
+        if (!styleEl) {
+          styleEl = doc.createElement("style");
+          styleEl.id = "rc-dynamic-page";
+          doc.head.appendChild(styleEl);
         }
+        styleEl.textContent = `@page { size: ${PAPER_MM}mm ${hMm}mm; margin: 0; }`;
+      }
+    } catch (e) {
+      // pass
+    }
 
-        win.focus();
-        win.print();
-    };
+    win.focus();
+    win.print();
+  };
 
-    setTimeout(go, 150);
+  setTimeout(go, 150);
 };
